@@ -1,0 +1,51 @@
+Saya ingin Anda membantu membuat modul baru untuk aplikasi web berbasis PHP & MySQL menggunakan pola yang telah teruji stabil pada file `masterUser.php` (lihat isi file tersebut di canvas). Ikuti **secara ketat pola, struktur, dan praktik terbaik** seperti berikut:
+
+### SYARAT DAN POLA:
+
+1. **CRUD dengan PHP, Bootstrap 5, DataTables, dan SweetAlert2.**
+2. **Tabel utama diisi langsung dari PHP (server-side rendering), bukan AJAX DataTables.**
+3. **Semua aksi CRUD (Tambah, Edit, Hapus) diproses via AJAX POST, dengan response JSON yang bersih.**
+4. **Setiap operasi CRUD sukses wajib reload halaman dengan `location.reload()`, bukan reload DataTable saja.**
+5. **Handler AJAX (POST) harus selalu diakhiri `exit;` setelah output JSON. Tidak boleh ada output lain (echo, print, warning, dsb).**
+6. **Validasi form dan duplikasi data wajib ada sesuai kebutuhan tabel.**
+7. **Modal form Tambah & Edit harus proper Bootstrap 5.**
+8. **Gunakan SweetAlert2 untuk notifikasi sukses/gagal, dan konfirmasi hapus.**
+9. **Form Edit harus auto-populasi data via data attribute.**
+10. **File PHP hanya satu file (single file module, no routing).**
+11. **Code yang dihasilkan harus rapi, jelas, dan siap diintegrasikan di proyek besar.**
+12. **Gunakan variabel dan penamaan kolom yang konsisten mengikuti pola masterUser.php.**
+13. **Untuk validasi login dan session, cukup pastikan sudah include config/koneksi.**
+14. **Tidak perlu AJAX GET atau DataTables AJAX kecuali diminta.**
+
+### OUTPUT YANG SAYA INGINKAN:
+- **File PHP lengkap** yang sudah siap pakai.
+- **Bersihkan output dari potensi bug Invalid JSON.**
+- **Beri komentar jika ada bagian penting/kunci.**
+- **Ikuti urutan dan tata letak masterUser.php untuk setiap bagian file.**
+
+### DATA MODUL YANG DIINGINKAN:
+**[Ganti bagian ini sesuai kebutuhan, misal:]**
+- Nama file: `masterProduk.php`
+- Nama modul: Produk
+- Kolom utama: `kode_produk` (varchar), `nama_produk` (varchar), `harga` (int), `status` (enum aktif/nonaktif)
+
+**[Jika ingin menambah kolom atau logika khusus, sebutkan di bagian ini]**
+
+---
+
+**Keluaran yang saya inginkan:**  
+> File PHP siap pakai yang dapat langsung dicopy-paste, mengikuti pola, struktur, dan praktik pada file masterUser.php di canvas.
+
+---
+
+#### **Catatan untuk ChatGPT:**
+Jika ada pertanyaan, klarifikasi saja sebelum menulis code. Jangan gunakan DataTables AJAX kecuali saya minta. Pastikan response JSON benar-benar bersih dari output lain.
+
+---
+
+**SELESAI.**  
+Gunakan prompt ini agar ChatGPT selalu mengikuti pola terbaik masterUser.php yang sudah tested dan bebas bug.
+
+---
+
+Jika ada modul lain yang ingin dikembangkan, cukup ganti deskripsi **[DATA MODUL YANG DIINGINKAN]** pada bagian prompt di atas!

@@ -1,0 +1,76 @@
+# SIMFONI - Git Ignore File
+
+# Configuration files with sensitive data
+/lib/config.php
+config.php
+*.config.php
+
+# Log files
+/logs/*.log
+logs/
+*.log
+
+# Database files
+*.sql.backup
+*.db
+*.sqlite
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Upload directories (may contain sensitive files)
+/uploads/*
+!uploads/.gitkeep
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node modules (if any)
+node_modules/
+
+# Composer vendor (if any)
+vendor/
+
+# Cache files
+cache/
+*.cache
+
+# Session files
+sessions/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# PHP specific
+*.php~
+*.php.bak
+
+# Error logs
+error_log
+php_errors.log
+
+# MacOS
+.AppleDouble
+.LSOverride
