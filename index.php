@@ -1,30 +1,43 @@
 <?php
-/* ------------------------------------------------------------------
- * Filename: index.php
- * Description: Main entry point for the SIMFONI ARSIP application (Routing Function, pakai show())
- * Author: Syams Ideris
- * Updated: 2025-07-13
- * Version: 1.0.3
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI Main Entry Point
+ * 
+ * Entry point utama aplikasi SIMFONI dengan routing berbasis database
+ * 
+ * @author SIMFONI Development Team
+ * @version 2.0
+ */
+
+// Start output buffering so header() redirects from included pages work safely
+if (!headers_sent()) {
+    ob_start();
+}
 
 include_once './lib/lib.php';
 include_once './page/header.php'; // Include header
 
-    // Ambil parameter dan sanitasi
-    $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
+// Ambil parameter dan sanitasi
+$page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
 
-    $token   = empty($page) ? 'w3z8rpqd' : $page;
-    $modurl  = './page/' . show($token);
+// Default token untuk beranda jika tidak ada parameter page
+$token = empty($page) ? 'w3z8rpqd' : $page;
+$modurl = './page/' . show($token);
 
-    // Validasi agar hanya file di folder ./page/ yang bisa di-include
-    if ($modurl && is_string($modurl) && strpos($modurl, './page/') === 0 && file_exists($modurl)) {
-        include $modurl; // Include the requested page
-    } else {
-        // Fallback: 404 (mapping juga lewat show())
-        include './page/404.php';
-    }
+// Log user activity if authenticated
+if (isset($auth) && $auth->isAuthenticated()) {
+    $auth->logMenuActivity($token, $modurl);
+}
 
-
-
+// Validasi agar hanya file di folder ./page/ yang bisa di-include
+if ($modurl && is_string($modurl) && strpos($modurl, './page/') === 0 && file_exists($modurl)) {
+    include $modurl; // Include the requested page
+} else {
+    // Fallback: 404 (mapping juga lewat show())
+    include './page/404.php';
+}
 
 include_once './page/footer.php'; // Include footer
+// Flush output buffer at the very end
+if (ob_get_level()) {
+    ob_end_flush();
+}

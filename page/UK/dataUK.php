@@ -9,13 +9,131 @@
  */
 
 require_once __DIR__ . '/../../lib/config.php';
+require_once __DIR__ . '/../../lib/role_auth.php';
+require_once __DIR__ . '/../../lib/system_context.php';
 
-// Asumsi tahun_id dan opd_id (nanti bisa diambil dari session/parameter)
-$tahun_id = 2;
-$opd_id = 1;
+// Use correct PDO variable from config.php
+$pdo = $db;
+
+// Inisialisasi sistem authentication
+$auth = new RoleBasedAuth($pdo);
+$systemContext = new SystemContext($pdo);
+
+// Validasi authentication
+if (!$auth->isAuthenticated()) {
+    header('Location: /page/auth/login.php');
+    exit;
+}
+
+// Ambil context user dari session dengan error handling
+if (!isset($_SESSION['user_context'])) {
+    // Coba refresh user context
+    try {
+        if (isset($_SESSION['user_id'])) {
+            $userContext = $auth->getUserContext($_SESSION['user_id']);
+            if ($userContext) {
+                $_SESSION['user_context'] = $userContext;
+            } else {
+                throw new Exception('Gagal memuat context user.');
+            }
+        } else {
+            throw new Exception('Session tidak valid.');
+        }
+    } catch (Exception $e) {
+        // Jika ada error dengan database/view, gunakan fallback
+        error_log("Error getting user context: " . $e->getMessage());
+        
+        // Fallback: buat minimal context dari session
+        if (isset($_SESSION['user_id'])) {
+            $userContext = [
+                'user_id' => $_SESSION['user_id'],
+                'username' => $_SESSION['username'] ?? '',
+                'nama_lengkap' => $_SESSION['nama_lengkap'] ?? '',
+                'level_id' => $_SESSION['level_id'] ?? 3,
+                'tahun_id' => null,
+                'primary_role' => 'PJ_UK'
+            ];
+            $_SESSION['user_context'] = $userContext;
+        } else {
+            // Redirect ke login jika tidak bisa recovery
+            header('Location: /page/auth/login.php');
+            exit;
+        }
+    }
+}
+
+$userContext = $_SESSION['user_context'];
+
+// Ambil tahun_id dari user context
+$tahun_id = $userContext['tahun_id'] ?? null;
+if (!$tahun_id) {
+    // Fallback: ambil tahun aktif dari database
+    $stmt = $pdo->prepare("SELECT id FROM tahun WHERE aktif = 1 LIMIT 1");
+    $stmt->execute();
+    $tahun_aktif = $stmt->fetch(PDO::FETCH_ASSOC);
+    $tahun_id = $tahun_aktif ? $tahun_aktif['id'] : 2; // Default fallback
+}
+
+$user_id = $userContext['user_id'];
+
+// Validasi user memiliki akses ke data UK
+$opd_id = null;
+$unit_kearsipan_id = null;
+
+// Prioritas 1: Ambil dari user context jika tersedia
+if (isset($userContext['uk_opd_id']) && $userContext['uk_opd_id']) {
+    $opd_id = $userContext['uk_opd_id'];
+    $unit_kearsipan_id = $userContext['unit_kearsipan_id'] ?? null;
+} else {
+    // Prioritas 2: Query database untuk assignment user
+    try {
+        $stmt = $pdo->prepare("
+            SELECT DISTINCT 
+                uoa.opd_id, 
+                o.nama_opd,
+                uk.id as unit_kearsipan_id,
+                uk.nama_unit
+            FROM user_opd_assignments uoa
+            JOIN opd o ON uoa.opd_id = o.id
+            LEFT JOIN unit_kearsipan uk ON uk.opd_id = uoa.opd_id
+            WHERE uoa.user_id = ? AND uoa.tahun_id = ? AND uoa.role_in_opd = 'penanggungjawab_uk'
+            LIMIT 1
+        ");
+        $stmt->execute([$user_id, $tahun_id]);
+        $assignment = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if ($assignment) {
+            $opd_id = $assignment['opd_id'];
+            $unit_kearsipan_id = $assignment['unit_kearsipan_id'];
+        } else {
+            // Prioritas 3: Fallback untuk admin
+            if (isset($userContext['level_id']) && $userContext['level_id'] == 1) {
+                $opd_id = $_GET['opd_id'] ?? 1; // Admin bisa pilih OPD via parameter
+                
+                // Ambil unit_kearsipan_id untuk OPD yang dipilih admin
+                $stmt = $pdo->prepare("SELECT id FROM unit_kearsipan WHERE opd_id = ? LIMIT 1");
+                $stmt->execute([$opd_id]);
+                $uk = $stmt->fetch(PDO::FETCH_ASSOC);
+                $unit_kearsipan_id = $uk ? $uk['id'] : null;
+            } else {
+                // User tidak memiliki assignment
+                $errorMsg = "Akun Anda belum terdaftar pada unit kearsipan manapun. Silakan hubungi administrator untuk mengatur unit kearsipan Anda.";
+                // Set fallback untuk testing
+                $opd_id = 1;
+                $unit_kearsipan_id = null;
+            }
+        }
+        
+    } catch (Exception $e) {
+        $errorMsg = 'Error sistem: ' . $e->getMessage();
+        // Set fallback values
+        $opd_id = 1;
+        $unit_kearsipan_id = null;
+    }
+}
 
 $isSuccess = false;
-$errorMsg = '';
+// Note: $errorMsg sudah di-set di logic assignment di atas, jangan di-reset
 
 // Cek apakah ada parameter success dari redirect
 if (isset($_GET['success']) && $_GET['success'] == '1') {
@@ -48,16 +166,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 throw new Exception('Nama unit wajib diisi!');
             }
             
-            $conn->beginTransaction();
+            $pdo->beginTransaction();
             
             // Cek apakah data sudah ada (berdasarkan tahun_id dan opd_id)
-            $stmt = $conn->prepare("SELECT id FROM data_umum_uk WHERE tahun_id = ? AND opd_id = ?");
+            $stmt = $pdo->prepare("SELECT id FROM data_umum_uk WHERE tahun_id = ? AND opd_id = ?");
             $stmt->execute([$tahun_id, $opd_id]);
             $existing = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if ($existing) {
                 // Update data yang sudah ada
-                $stmt = $conn->prepare("
+                $stmt = $pdo->prepare("
                     UPDATE data_umum_uk SET 
                         nama_unit = ?, alamat_unit = ?, nama_penanggung_jawab = ?,
                         jumlah_arsiparis = ?, jumlah_pengelola_arsip = ?,
@@ -79,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $msg = 'Data UK berhasil diupdate';
             } else {
                 // Insert data baru
-                $stmt = $conn->prepare("
+                $stmt = $pdo->prepare("
                     INSERT INTO data_umum_uk (
                         tahun_id, opd_id, nama_unit, alamat_unit, 
                         nama_penanggung_jawab, jumlah_arsiparis, jumlah_pengelola_arsip,
@@ -100,7 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $msg = 'Data UK berhasil disimpan';
             }
             
-            $conn->commit();
+            $pdo->commit();
             $isSuccess = true;
             
             // Redirect setelah berhasil simpan untuk menghindari resubmission
@@ -108,8 +226,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             exit;
             
         } catch (Exception $e) {
-            if ($conn->inTransaction()) {
-                $conn->rollback();
+            if ($pdo->inTransaction()) {
+                $pdo->rollback();
             }
             $errorMsg = 'Error: ' . $e->getMessage();
         }
@@ -119,7 +237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 // Ambil data UK yang sudah ada (jika ada)
 $dataUK = null;
 try {
-    $stmt = $conn->prepare("SELECT * FROM data_umum_uk WHERE tahun_id = ? AND opd_id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM data_umum_uk WHERE tahun_id = ? AND opd_id = ?");
     $stmt->execute([$tahun_id, $opd_id]);
     $dataUK = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
@@ -129,7 +247,7 @@ try {
 // Ambil nama OPD untuk display
 $namaOPD = '';
 try {
-    $stmt = $conn->prepare("SELECT nama_opd FROM opd WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT nama_opd FROM opd WHERE id = ?");
     $stmt->execute([$opd_id]);
     $opd = $stmt->fetch(PDO::FETCH_ASSOC);
     $namaOPD = $opd ? $opd['nama_opd'] : 'OPD Tidak Ditemukan';
@@ -140,7 +258,7 @@ try {
 // Ambil nama tahun untuk display
 $namaTahun = '';
 try {
-    $stmt = $conn->prepare("SELECT nama_tahun FROM tahun WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT nama_tahun FROM tahun WHERE id = ?");
     $stmt->execute([$tahun_id]);
     $tahun = $stmt->fetch(PDO::FETCH_ASSOC);
     $namaTahun = $tahun ? $tahun['nama_tahun'] : 'Tahun Tidak Ditemukan';
@@ -194,11 +312,39 @@ try {
 </style>
 
 <?php if ($errorMsg): ?>
-<div class="alert alert-danger alert-dismissible fade show" role="alert">
-    <?= htmlspecialchars($errorMsg) ?>
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <strong>⚠️ Perhatian!</strong> <?= htmlspecialchars($errorMsg) ?>
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 <?php endif; ?>
+
+<?php 
+// Debug info untuk development
+if (isset($_GET['debug']) && $_GET['debug'] == '1'): 
+?>
+<div class="alert alert-info">
+    <strong>🔍 Debug Info:</strong><br>
+    User ID: <?= $user_id ?><br>
+    Tahun ID: <?= $tahun_id ?><br>
+    OPD ID: <?= $opd_id ?><br>
+    Unit Kearsipan ID: <?= $unit_kearsipan_id ?: 'NULL' ?><br>
+    Level ID: <?= $userContext['level_id'] ?? 'NULL' ?><br>
+    Primary Role: <?= $userContext['primary_role'] ?? 'NULL' ?>
+</div>
+<?php endif; ?>
+
+<?php if (!$opd_id || (!$unit_kearsipan_id && (!isset($userContext['level_id']) || $userContext['level_id'] != 1))): ?>
+<div class="alert alert-danger">
+    <h4>🚫 Tidak Dapat Mengakses Form</h4>
+    <p>Akun Anda belum terdaftar pada unit kearsipan manapun.</p>
+    <p>Silakan hubungi administrator sistem.</p>
+    
+    <?php if (isset($userContext['level_id']) && $userContext['level_id'] == 1): ?>
+        <hr>
+        <p><strong>Admin Override:</strong> <a href="?opd_id=1&debug=1" class="btn btn-sm btn-warning">Test dengan OPD ID 1</a></p>
+    <?php endif; ?>
+</div>
+<?php else: ?>
 
 <main class="d-flex align-items-center justify-content-center py-2 px-4">
     <section class="w-100" style="max-width: 1000px;">
@@ -371,3 +517,5 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
 });
 </script>
+
+<?php endif; // End access control conditional ?>

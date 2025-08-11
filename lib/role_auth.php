@@ -10,14 +10,18 @@
  */
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/system_context.php';
 
 class RoleBasedAuth {
     private $conn;
+    private $systemContext;
     private $session_lifetime = 3600; // 1 hour
     private $max_login_attempts = 3;
     private $lockout_duration = 900; // 15 minutes
     
     public function __construct($db_connection) {
+        $this->conn = $db_connection;
+        $this->systemContext = new SystemContext($db_connection);
         $this->conn = $db_connection;
         
         // Start session if not already started
@@ -45,7 +49,7 @@ class RoleBasedAuth {
             
             // Get user data
             $stmt = $this->conn->prepare("
-                SELECT id, username, password_hash, nama_lengkap, status, email 
+                SELECT id, username, password_hash, nama_lengkap, status 
                 FROM users 
                 WHERE username = ? AND status = 'aktif'
             ");
@@ -73,14 +77,14 @@ class RoleBasedAuth {
             // Clear failed login attempts
             $this->clearFailedLogins($username);
             
-            // Regenerate session ID for security
-            session_regenerate_id(true);
+            // Regenerate session ID for security (disabled to avoid headers already sent)
+            // session_regenerate_id(true);
             
             // Set session data
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
-            $_SESSION['email'] = $user['email'];
+            $_SESSION['level_id'] = $context['level_id'] ?? null; // Add level_id to session
             $_SESSION['user_context'] = $context;
             $_SESSION['login_time'] = time();
             $_SESSION['last_activity'] = time();
@@ -88,12 +92,31 @@ class RoleBasedAuth {
             // Set initial working context
             $this->setInitialContext($context);
             
+            // Initialize system context (tahun aktif & tahapan)
+            $this->initializeSystemContext();
+            
             // Log successful login
             $this->logSecurityEvent($user['id'], 'login_success', [
                 'role' => $context['role'],
                 'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
                 'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown'
             ]);
+            
+            // Also log to login_logs table
+            try {
+                $login_stmt = $this->conn->prepare("
+                    INSERT INTO login_logs (user_id, username, login_time, ip_address, user_agent, status, message) 
+                    VALUES (?, ?, NOW(), ?, ?, 'success', 'Login berhasil')
+                ");
+                $login_stmt->execute([
+                    $user['id'],
+                    $user['username'],
+                    $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+                    $_SERVER['HTTP_USER_AGENT'] ?? 'unknown'
+                ]);
+            } catch (Exception $e) {
+                error_log("Login log error: " . $e->getMessage());
+            }
             
             return [
                 'success' => true,
@@ -123,15 +146,31 @@ class RoleBasedAuth {
             $this->logSecurityEvent($_SESSION['user_id'], 'logout', [
                 'session_duration' => time() - ($_SESSION['login_time'] ?? time())
             ]);
+            
+            // Also log to login_logs table
+            try {
+                $logout_stmt = $this->conn->prepare("
+                    UPDATE login_logs 
+                    SET logout_time = NOW(), status = 'logout', message = 'Logout berhasil'
+                    WHERE user_id = ? AND logout_time IS NULL 
+                    ORDER BY login_time DESC LIMIT 1
+                ");
+                $logout_stmt->execute([$_SESSION['user_id']]);
+            } catch (Exception $e) {
+                error_log("Logout log error: " . $e->getMessage());
+            }
         }
         
-        // Clear session
+        // Clear session data
         session_unset();
         session_destroy();
         
-        // Start new session
-        session_start();
-        session_regenerate_id(true);
+        // Only start new session if we're not in a routing context
+        // where session might already be managed
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+            session_regenerate_id(true);
+        }
         
         return [
             'success' => true,
@@ -193,6 +232,7 @@ class RoleBasedAuth {
             'user_id' => $context['user_id'],
             'username' => $context['username'],
             'nama_lengkap' => $context['nama_lengkap'],
+            'level_id' => $context['level_id'], // Add level_id for routing
             'role' => 'ADMIN',
             'permissions' => [
                 'access_all_opd' => true,
@@ -205,7 +245,8 @@ class RoleBasedAuth {
             ],
             'scoped_data' => null, // No scoping for admin
             'available_opd' => $this->getAllOPD(),
-            'can_switch_context' => true
+            'can_switch_context' => true,
+            'system_context' => $this->systemContext->getSystemContext()
         ];
     }
     
@@ -221,6 +262,7 @@ class RoleBasedAuth {
             'user_id' => $context['user_id'],
             'username' => $context['username'],
             'nama_lengkap' => $context['nama_lengkap'],
+            'level_id' => $context['level_id'], // Add level_id for routing
             'role' => 'PJ_UK',
             'permissions' => [
                 'manage_uk_data' => true,
@@ -237,7 +279,8 @@ class RoleBasedAuth {
             'available_opd' => [
                 ['opd_id' => $context['uk_opd_id'], 'nama_opd' => $context['uk_nama_opd']]
             ],
-            'can_switch_context' => false
+            'can_switch_context' => false,
+            'system_context' => $this->systemContext->getSystemContext()
         ];
     }
     
@@ -269,27 +312,33 @@ class RoleBasedAuth {
             'available_opd' => [
                 ['opd_id' => $context['up_opd_id'], 'nama_opd' => $context['up_nama_opd']]
             ],
-            'can_switch_context' => false
+            'can_switch_context' => false,
+            'system_context' => $this->systemContext->getSystemContext()
         ];
     }
     
     /**
-     * Auditor context - multi OPD assignments
+     * Auditor context - can work without OPD assignments
      */
     private function getAuditorContext($context) {
-        if (!$context['auditor_opd_ids']) {
-            return null; // Auditor must have active assignments
-        }
+        // Auditor doesn't require OPD assignments to login, just level_id = 2
+        // OPD assignments are optional for audit distribution
         
-        $assigned_opd_ids = array_filter(explode(',', $context['auditor_opd_ids']));
-        $assigned_opd_names = array_filter(explode(',', $context['auditor_opd_names']));
-        
+        $assigned_opd_ids = [];
+        $assigned_opd_names = [];
         $available_opd = [];
-        for ($i = 0; $i < count($assigned_opd_ids); $i++) {
-            $available_opd[] = [
-                'opd_id' => $assigned_opd_ids[$i],
-                'nama_opd' => $assigned_opd_names[$i] ?? ''
-            ];
+        
+        // If there are OPD assignments, process them
+        if (!empty($context['auditor_opd_ids'])) {
+            $assigned_opd_ids = array_filter(explode(',', $context['auditor_opd_ids']));
+            $assigned_opd_names = array_filter(explode(',', $context['auditor_opd_names']));
+            
+            for ($i = 0; $i < count($assigned_opd_ids); $i++) {
+                $available_opd[] = [
+                    'opd_id' => $assigned_opd_ids[$i],
+                    'nama_opd' => $assigned_opd_names[$i] ?? ''
+                ];
+            }
         }
         
         return [
@@ -311,7 +360,8 @@ class RoleBasedAuth {
                 'can_audit_multiple' => count($assigned_opd_ids) > 1
             ],
             'available_opd' => $available_opd,
-            'can_switch_context' => count($assigned_opd_ids) > 1
+            'can_switch_context' => count($assigned_opd_ids) > 1,
+            'system_context' => $this->systemContext->getSystemContext()
         ];
     }
     
@@ -451,14 +501,73 @@ class RoleBasedAuth {
      * Get all OPD for admin context
      */
     private function getAllOPD() {
-        $stmt = $this->conn->prepare("SELECT id as opd_id, nama_opd FROM opd WHERE status = 'aktif' ORDER BY nama_opd");
+        $stmt = $this->conn->prepare("SELECT id as opd_id, nama_opd FROM opd ORDER BY nama_opd");
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
     /**
+     * Initialize system context for tahun aktif and tahapan
+     */
+    private function initializeSystemContext() {
+        // System context akan di-load via global helper functions
+        // Tidak perlu action khusus di sini
+    }
+    
+    /**
+     * Get current system context
+     */
+    public function getSystemContext() {
+        return $this->systemContext->getSystemContext();
+    }
+    
+    /**
+     * Refresh system context (call when admin changes tahun aktif)
+     */
+    public function refreshSystemContext() {
+        // Clear session cache and get fresh context
+        unset($_SESSION['system_context']);
+        return $this->systemContext->getSystemContext();
+    }
+    
+    /**
+     * Update last activity and refresh system context if needed
+     */
+    public function updateActivity() {
+        if ($this->isAuthenticated()) {
+            $_SESSION['last_activity'] = time();
+            
+            // Check if system context needs refresh
+            if ($this->systemContext && $this->systemContext->needsRefresh()) {
+                $this->refreshSystemContext();
+            }
+        }
+    }
+    
+    /**
      * Validate current session
      */
+    /**
+     * Get session time remaining in seconds
+     */
+    public function getSessionTimeRemaining() {
+        if (!$this->isAuthenticated() || !isset($_SESSION['last_activity'])) {
+            return 0;
+        }
+        
+        $elapsed = time() - $_SESSION['last_activity'];
+        $remaining = $this->session_lifetime - $elapsed;
+        
+        return max(0, $remaining);
+    }
+    
+    /**
+     * Check if session is about to expire (less than 5 minutes)
+     */
+    public function isSessionExpiringSoon() {
+        return $this->getSessionTimeRemaining() <= 300; // 5 minutes
+    }
+    
     private function validateSession() {
         if (!$this->isAuthenticated()) {
             return;
@@ -467,6 +576,20 @@ class RoleBasedAuth {
         // Check session timeout
         if (isset($_SESSION['last_activity']) && 
             (time() - $_SESSION['last_activity']) > $this->session_lifetime) {
+            
+            // Log timeout logout to login_logs before destroying session
+            try {
+                $timeout_stmt = $this->conn->prepare("
+                    UPDATE login_logs 
+                    SET logout_time = NOW(), status = 'timeout', message = 'Session timeout - Auto logout' 
+                    WHERE user_id = ? AND logout_time IS NULL 
+                    ORDER BY login_time DESC LIMIT 1
+                ");
+                $timeout_stmt->execute([$_SESSION['user_id']]);
+            } catch (Exception $e) {
+                error_log("Timeout logout log error: " . $e->getMessage());
+            }
+            
             $this->logout();
             return;
         }
@@ -550,12 +673,111 @@ class RoleBasedAuth {
     }
     
     /**
+     * Log user activity when accessing menus/modules
+     */
+    public function logMenuActivity($menu_token, $module_path = null) {
+        if (!$this->isAuthenticated()) {
+            return;
+        }
+        
+        try {
+            // Get menu label from database
+            $menu_label = 'Unknown Menu';
+            if ($menu_token) {
+                $menu_stmt = $this->conn->prepare("SELECT label FROM menus WHERE token = ? LIMIT 1");
+                $menu_stmt->execute([$menu_token]);
+                $menu_data = $menu_stmt->fetch(PDO::FETCH_ASSOC);
+                if ($menu_data) {
+                    $menu_label = $menu_data['label'];
+                }
+            }
+            
+            $stmt = $this->conn->prepare("
+                INSERT INTO activity_logs (user_id, username, menu_token, menu_label, module_path, ip_address, user_agent, session_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([
+                $_SESSION['user_id'],
+                $_SESSION['username'] ?? 'unknown',
+                $menu_token,
+                $menu_label,
+                $module_path,
+                $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+                $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
+                session_id()
+            ]);
+        } catch (Exception $e) {
+            error_log("Activity Log Error: " . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Get user activity logs
+     */
+    public function getUserActivityLogs($user_id = null, $limit = 50) {
+        try {
+            if ($user_id) {
+                // Get logs for specific user
+                $stmt = $this->conn->prepare("
+                    SELECT al.*, u.nama_lengkap 
+                    FROM activity_logs al 
+                    JOIN users u ON al.user_id = u.id 
+                    WHERE al.user_id = ? 
+                    ORDER BY al.access_time DESC 
+                    LIMIT ?
+                ");
+                $stmt->execute([$user_id, $limit]);
+            } else {
+                // Get all activity logs (admin only)
+                $stmt = $this->conn->prepare("
+                    SELECT al.*, u.nama_lengkap 
+                    FROM activity_logs al 
+                    JOIN users u ON al.user_id = u.id 
+                    ORDER BY al.access_time DESC 
+                    LIMIT ?
+                ");
+                $stmt->execute([$limit]);
+            }
+            
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e) {
+            error_log("Get Activity Logs Error: " . $e->getMessage());
+            return [];
+        }
+    }
+    
+    /**
      * Require authentication - redirect if not authenticated
      */
     public function requireAuth() {
         if (!$this->isAuthenticated()) {
             header('Location: /simfoni/page/auth/login.php');
             exit;
+        }
+    }
+    
+    /**
+     * Require specific role - die if not authorized
+     */
+    public function requireRole($allowed_roles) {
+        $this->requireAuth();
+        
+        $user_context = $this->getCurrentUserContext();
+        if (!in_array($user_context['role'], (array)$allowed_roles)) {
+            http_response_code(403);
+            die('Error: Anda tidak memiliki role yang diperlukan untuk mengakses halaman ini.');
+        }
+    }
+    
+    /**
+     * Log user activity
+     */
+    public function logActivity($activity_type, $description, $details = []) {
+        if (isset($_SESSION['user_id'])) {
+            $this->logSecurityEvent($_SESSION['user_id'], $activity_type, [
+                'description' => $description,
+                'details' => $details
+            ]);
         }
     }
     

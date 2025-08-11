@@ -10,6 +10,72 @@
 // Pastikan sudah include config & koneksi
 require_once __DIR__ . '/../../lib/config.php';
 
+// Check database connection
+if (!$conn || !$db) {
+    die('Koneksi database tidak tersedia.');
+}
+
+// Initialize notification variables
+$success_message = '';
+$error_message = '';
+
+// ========== HANDLER CRUD ==========
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $action = $_POST['action'];
+
+    try {
+        switch ($action) {
+            case 'save':
+                $id = intval($_POST['id'] ?? 0);
+                $nama_opd = trim($_POST['nama_opd']);
+                $singkatan = trim($_POST['singkatan'] ?? '');
+                $alamat = trim($_POST['alamat'] ?? '');
+
+                // Validasi wajib
+                if (empty($nama_opd)) {
+                    $error_message = 'Nama OPD wajib diisi.';
+                } else {
+                    // Cek duplikasi nama_opd (unik, case-insensitive)
+                    $cek = $conn->prepare("SELECT COUNT(*) FROM opd WHERE LOWER(nama_opd) = LOWER(?) AND id != ?");
+                    $cek->execute([$nama_opd, $id]);
+                    if ($cek->fetchColumn() > 0) {
+                        $error_message = 'Nama OPD sudah terdaftar!';
+                    } else {
+                        if ($id) {
+                            // Update
+                            $stmt = $conn->prepare("UPDATE opd SET nama_opd=?, singkatan=?, alamat=? WHERE id=?");
+                            $stmt->execute([$nama_opd, $singkatan, $alamat, $id]);
+                            $success_message = "Data OPD berhasil diupdate.";
+                        } else {
+                            // Tambah
+                            $stmt = $conn->prepare("INSERT INTO opd (nama_opd, singkatan, alamat) VALUES (?, ?, ?)");
+                            $stmt->execute([$nama_opd, $singkatan, $alamat]);
+                            $success_message = "Data OPD berhasil ditambahkan.";
+                        }
+                    }
+                }
+                break;
+
+            case 'delete':
+                $id = intval($_POST['id'] ?? 0);
+                if (!$id) {
+                    $error_message = 'ID tidak valid.';
+                } else {
+                    $stmt = $conn->prepare("DELETE FROM opd WHERE id=?");
+                    $stmt->execute([$id]);
+                    $success_message = 'Data OPD berhasil dihapus.';
+                }
+                break;
+
+            default:
+                $error_message = 'Aksi tidak dikenal.';
+                break;
+        }
+    } catch (PDOException $e) {
+        $error_message = 'Terjadi kesalahan pada database: ' . $e->getMessage();
+    }
+}
+
 // ========== Ambil data OPD untuk dropdown/modal/tabel ==========
 $opds = $conn->query("
     SELECT o.*, 
@@ -31,69 +97,7 @@ $opds = $conn->query("
     ORDER BY o.id ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-// ========== Handler AJAX CRUD ==========
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    header('Content-Type: application/json');
-    $action = $_POST['action'];
-
-    try {
-        switch ($action) {
-            case 'save':
-                $id = intval($_POST['id'] ?? 0);
-                $nama_opd = trim($_POST['nama_opd']);
-                $singkatan = trim($_POST['singkatan'] ?? '');
-                $alamat = trim($_POST['alamat'] ?? '');
-
-                // Validasi wajib
-                if (empty($nama_opd)) {
-                    echo json_encode(['success' => false, 'msg' => 'Nama OPD wajib diisi.']);
-                    exit;
-                }
-
-                // Cek duplikasi nama_opd (unik, case-insensitive)
-                $cek = $conn->prepare("SELECT COUNT(*) FROM opd WHERE LOWER(nama_opd) = LOWER(?) AND id != ?");
-                $cek->execute([$nama_opd, $id]);
-                if ($cek->fetchColumn() > 0) {
-                    echo json_encode(['success' => false, 'msg' => 'Nama OPD sudah terdaftar!']);
-                    exit;
-                }
-
-                if ($id) {
-                    // Update
-                    $stmt = $conn->prepare("UPDATE opd SET nama_opd=?, singkatan=?, alamat=? WHERE id=?");
-                    $stmt->execute([$nama_opd, $singkatan, $alamat, $id]);
-                    $msg = "Data OPD berhasil diupdate.";
-                } else {
-                    // Tambah
-                    $stmt = $conn->prepare("INSERT INTO opd (nama_opd, singkatan, alamat) VALUES (?, ?, ?)");
-                    $stmt->execute([$nama_opd, $singkatan, $alamat]);
-                    $msg = "Data OPD berhasil ditambahkan.";
-                }
-                echo json_encode(['success' => true, 'msg' => $msg]);
-                break;
-
-            case 'delete':
-                $id = intval($_POST['id'] ?? 0);
-                if (!$id) {
-                    echo json_encode(['success' => false, 'msg' => 'ID tidak valid.']);
-                    exit;
-                }
-                $stmt = $conn->prepare("DELETE FROM opd WHERE id=?");
-                $stmt->execute([$id]);
-                echo json_encode(['success' => true, 'msg' => 'Data OPD berhasil dihapus.']);
-                break;
-
-            default:
-                echo json_encode(['success' => false, 'msg' => 'Aksi tidak dikenal.']);
-                break;
-        }
-    } catch (PDOException $e) {
-        echo json_encode(['success' => false, 'msg' => 'Terjadi kesalahan pada database: ' . $e->getMessage()]);
-    }
-    exit;
-}
-
-// Handler untuk mendapatkan detail unit
+// Handler untuk mendapatkan detail unit (tetap AJAX karena hanya menampilkan data)
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
     header('Content-Type: application/json');
     $action = $_GET['action'];
@@ -144,18 +148,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
 
 <!-- DataTables Bootstrap 5 CSS & JS CDN -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
-<!-- SweetAlert2 CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-<!-- SweetAlert2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<main class="d-flex align-items-center justify-content-center py-52 px-4">
+<main class="d-flex align-items-center justify-content-center py-2 px-4">
     <section class="w-100" style="max-width: 1200px;">
         <div class="bg-white p-5">
+            <!-- Notification messages -->
+            <?php if (!empty($success_message)): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <?php echo htmlspecialchars($success_message); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+            
+            <?php if (!empty($error_message)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <?php echo htmlspecialchars($error_message); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+            
             <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar Organisasi Perangkat Daerah (OPD)</h2>
             <button class="btn btn-primary mb-3 btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addOPD">Tambah</button>
             <table id="opdTable" class="table table-striped table-bordered">
@@ -181,7 +196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
                                 <span class="badge bg-primary btn-detail-uk" 
                                       style="cursor: pointer;" 
                                       data-opd-id="<?= $row['id']; ?>" 
-                                      data-opd-nama="<?= htmlspecialchars($row['nama_opd']); ?>"
+                                      data-opd-nama="<?= addslashes(htmlspecialchars($row['nama_opd'])); ?>"
                                       title="Klik untuk melihat detail Unit Kearsipan">
                                     <?= $row['jumlah_uk']; ?>
                                 </span>
@@ -190,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
                                 <span class="badge bg-success btn-detail-up" 
                                       style="cursor: pointer;" 
                                       data-opd-id="<?= $row['id']; ?>" 
-                                      data-opd-nama="<?= htmlspecialchars($row['nama_opd']); ?>"
+                                      data-opd-nama="<?= addslashes(htmlspecialchars($row['nama_opd'])); ?>"
                                       title="Klik untuk melihat detail Unit Pengolah">
                                     <?= $row['jumlah_up']; ?>
                                 </span>
@@ -198,13 +213,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
                             <td><?= htmlspecialchars($row['alamat']); ?></td>
                             <td align="center">
                                 <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editOPD"
-                                    data-id="<?= $row['id']; ?>"
-                                    data-nama_opd="<?= htmlspecialchars($row['nama_opd']); ?>"
-                                    data-singkatan="<?= htmlspecialchars($row['singkatan']); ?>"
-                                    data-alamat="<?= htmlspecialchars($row['alamat']); ?>">Ubah</button>
-                                <button class="btn btn-danger btn-sm btn-delete" data-id="<?= $row['id']; ?>">
-                                    Hapus
-                                </button>
+                                    onclick="editOPD(<?= $row['id']; ?>, '<?= addslashes(htmlspecialchars($row['nama_opd'])); ?>', '<?= addslashes(htmlspecialchars($row['singkatan'])); ?>', '<?= addslashes(htmlspecialchars(str_replace(["\r\n", "\r", "\n"], ' ', $row['alamat']))); ?>')">Ubah</button>
+                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Anda yakin ingin menghapus OPD ini?')">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= $row['id']; ?>">
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -218,7 +232,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
 <div class="modal fade" id="addOPD" tabindex="-1" aria-labelledby="addOPDLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formAddOPD">
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="addOPDLabel">Tambah OPD</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -254,7 +269,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
 <div class="modal fade" id="editOPD" tabindex="-1" aria-labelledby="editOPDLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formEditOPD">
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" id="edit_id">
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="editOPDLabel">Ubah OPD</h5>
@@ -375,77 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
 $(document).ready(function() {
     $('#opdTable').DataTable();
 
-    // Populate Edit Modal
-    $('#editOPD').on('show.bs.modal', function(event) {
-        var button = $(event.relatedTarget);
-        var id = button.data('id');
-        var nama_opd = button.data('nama_opd');
-        var singkatan = button.data('singkatan');
-        var alamat = button.data('alamat');
-
-        var modal = $(this);
-        modal.find('#edit_id').val(id);
-        modal.find('#edit_nama_opd').val(nama_opd);
-        modal.find('#edit_singkatan').val(singkatan);
-        modal.find('#edit_alamat').val(alamat);
-    });
-
-    // AJAX handler
-    function handleAjaxRequest(data) {
-        $.ajax({
-            url: 'page/master/masterOPD.php',
-            type: 'POST',
-            data: data,
-            dataType: 'json',
-            success: function(res) {
-                if (res.success) {
-                    Swal.fire('Berhasil!', res.msg, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Gagal!', res.msg, 'error');
-                }
-            },
-            error: function() {
-                Swal.fire('Error!', 'Terjadi kesalahan saat menghubungi server.', 'error');
-            }
-        });
-    }
-
-    // Tambah OPD
-    $('#formAddOPD').on('submit', function(e) {
-        e.preventDefault();
-        const formData = $(this).serialize() + '&action=save';
-        handleAjaxRequest(formData);
-    });
-
-    // Edit OPD
-    $('#formEditOPD').on('submit', function(e) {
-        e.preventDefault();
-        const formData = $(this).serialize() + '&action=save';
-        handleAjaxRequest(formData);
-    });
-
-    // Hapus OPD
-    $('#opdTable').on('click', '.btn-delete', function() {
-        const id = $(this).data('id');
-        Swal.fire({
-            title: 'Anda yakin?',
-            text: "Data OPD ini akan dihapus permanen!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'Ya, hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                handleAjaxRequest({ action: 'delete', id: id });
-            }
-        });
-    });
-
-    // Detail Unit Kearsipan
+    // Detail Unit Kearsipan (tetap AJAX - hanya menampilkan data)
     $('.btn-detail-uk').on('click', function() {
         const opdId = $(this).data('opd-id');
         const opdNama = $(this).data('opd-nama');
@@ -460,7 +406,7 @@ $(document).ready(function() {
         
         // Ambil data unit kearsipan
         $.ajax({
-            url: 'page/master/masterOPD.php',
+            url: window.location.href,
             type: 'GET',
             data: { action: 'get_unit_kearsipan', opd_id: opdId },
             dataType: 'json',
@@ -488,12 +434,12 @@ $(document).ready(function() {
             error: function() {
                 $('#loadingUK').hide();
                 $('#emptyUK').show();
-                Swal.fire('Error!', 'Gagal memuat data Unit Kearsipan.', 'error');
+                alert('Gagal memuat data Unit Kearsipan.');
             }
         });
     });
 
-    // Detail Unit Pengolah
+    // Detail Unit Pengolah (tetap AJAX - hanya menampilkan data)
     $('.btn-detail-up').on('click', function() {
         const opdId = $(this).data('opd-id');
         const opdNama = $(this).data('opd-nama');
@@ -508,7 +454,7 @@ $(document).ready(function() {
         
         // Ambil data unit pengolah
         $.ajax({
-            url: 'page/master/masterOPD.php',
+            url: window.location.href,
             type: 'GET',
             data: { action: 'get_unit_pengolah', opd_id: opdId },
             dataType: 'json',
@@ -536,10 +482,18 @@ $(document).ready(function() {
             error: function() {
                 $('#loadingUP').hide();
                 $('#emptyUP').show();
-                Swal.fire('Error!', 'Gagal memuat data Unit Pengolah.', 'error');
+                alert('Gagal memuat data Unit Pengolah.');
             }
         });
     });
-
 });
+
+// Function to populate edit modal
+function editOPD(id, nama_opd, singkatan, alamat) {
+    console.log('Edit OPD function called with ID:', id, 'Nama:', nama_opd, 'Singkatan:', singkatan, 'Alamat:', alamat);
+    $('#edit_id').val(id);
+    $('#edit_nama_opd').val(nama_opd);
+    $('#edit_singkatan').val(singkatan);
+    $('#edit_alamat').val(alamat);
+}
 </script>

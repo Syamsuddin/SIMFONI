@@ -3,15 +3,55 @@
  * Logout Handler for SIMFONI
  */
 
-require_once __DIR__ . '/../../lib/config.php';
-require_once __DIR__ . '/../../lib/role_auth.php';
+// Start output buffering to catch any previous output
+ob_start();
 
-$auth = new RoleBasedAuth($conn);
+// Variables $db, $auth, $is_authenticated sudah tersedia dari header.php jika melalui routing
+// Jika akses langsung, perlu include manual
+if (!isset($db)) {
+    require_once __DIR__ . '/../../lib/config.php';
+    require_once __DIR__ . '/../../lib/role_auth.php';
+    
+    // Initialize auth instance if database is available
+    if (isset($db) && $db !== null) {
+        try {
+            $auth = new RoleBasedAuth($db);
+        } catch (Exception $e) {
+            error_log("Auth initialization error: " . $e->getMessage());
+        }
+    }
+}
 
-// Perform logout
-$result = $auth->logout();
+// Perform logout if auth is available
+if (isset($auth) && $auth !== null) {
+    $result = $auth->logout();
+}
 
-// Redirect to login page with success message
-header('Location: /simfoni/page/auth/login.php?logout=success');
-exit;
+// Clean any previous output and redirect
+ob_clean();
+
+// Use JavaScript redirect instead of header redirect to avoid "headers already sent" error
+$base_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
+$redirect_url = $base_url . '/simfoni/?page=amavcyil&logout=success';
 ?>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0;url=<?= htmlspecialchars($redirect_url) ?>">
+    <title>Logout - SIMFONI</title>
+</head>
+<body>
+<script>
+window.location.href = '<?= htmlspecialchars($redirect_url, ENT_QUOTES, 'UTF-8') ?>';
+</script>
+
+<noscript>
+    <div style="text-align: center; margin-top: 50px; font-family: Arial, sans-serif;">
+        <h3>Logout Berhasil</h3>
+        <p>Anda telah berhasil logout dari sistem.</p>
+        <p>Jika halaman tidak otomatis redirect, <a href="<?= htmlspecialchars($redirect_url) ?>">klik di sini</a>.</p>
+    </div>
+</noscript>
+</body>
+</html>

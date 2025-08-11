@@ -62,6 +62,8 @@ sessions/
 *.bak
 *.backup
 *~
+*backup.php
+*_backup.php
 
 # PHP specific
 *.php~

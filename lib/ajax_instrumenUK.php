@@ -2,7 +2,7 @@
 // Versi: v0.1
 // Handler AJAX untuk tambah/edit/hapus instrumen UK
 
-require_once 'config.php';
+require_once __DIR__ . '/config.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['aksi'])) {

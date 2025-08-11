@@ -4,7 +4,7 @@
  * Handles OPD context switching for auditors and admins
  */
 
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/role_auth.php';
 
 header('Content-Type: application/json');

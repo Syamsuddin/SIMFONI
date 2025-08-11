@@ -1,24 +1,99 @@
 <?php
 /* ------------------------------------------------------------------
  * Filename : masterJadwal.php
- * Description: Master jadwal evaluasi, view saja (AJAX handler terpisah)
+ * Description: Master jadwal evaluasi dengan CRUD handler dan tahun selector
  * Author   : (adaptasi pola Syams Ideris)
- * Version  : 1.4.0
+ * Version  : 2.0.0 - Standardized CRUD Pattern
  * ------------------------------------------------------------------ */
 
 require_once __DIR__ . '/../../lib/config.php';
 
-// ========== Ambil data tahun & tentukan tahun aktif ==========
-$daftarTahun = $db->query("SELECT id, nama_tahun FROM tahun ORDER BY nama_tahun DESC")->fetchAll(PDO::FETCH_ASSOC);
-$tahun_aktif = $db->query("SELECT id FROM tahun WHERE aktif = 1 LIMIT 1")->fetchColumn();
+// Initialize notification variables
+$success_message = '';
+$error_message = '';
 
-// ambil jadwal berdasarkan tahun (default = tahun pertama)
-$tahun_id = $tahun_aktif;
-$jadwal = $db->prepare(
-    "SELECT id, tahapan, mulai, selesai, aktif
+// ========== HANDLER CRUD ==========
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $action = $_POST['action'];
+    
+    try {
+        switch ($action) {
+            case 'save':
+                $id = intval($_POST['id'] ?? 0);
+                $tahapan_id = intval($_POST['tahapan_id'] ?? 0);
+                $mulai = $_POST['mulai'] ?? '';
+                $selesai = $_POST['selesai'] ?? '';
+                $aktif = intval($_POST['aktif'] ?? 0);
+                $tahun_id = intval($_POST['tahun_id'] ?? 0);
+                
+                // Ambil nama tahapan berdasarkan tahapan_id
+                $tahapan = '';
+                if ($tahapan_id) {
+                    $stmt_tahapan = $conn->prepare("SELECT nama_tahapan FROM tahapan WHERE id = ?");
+                    $stmt_tahapan->execute([$tahapan_id]);
+                    $tahapan = $stmt_tahapan->fetchColumn();
+                }
+                
+                // Validasi wajib
+                if (!$tahapan_id || empty($mulai) || empty($selesai) || !$tahun_id) {
+                    $error_message = 'Semua field wajib diisi.';
+                } elseif (strtotime($selesai) < strtotime($mulai)) {
+                    $error_message = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+                } else {
+                    if ($id) {
+                        // Update jadwal dengan tahapan_id dan tahapan
+                        $stmt = $conn->prepare("UPDATE jadwal_evaluasi SET tahapan_id=?, tahapan=?, mulai=?, selesai=?, aktif=? WHERE id=?");
+                        $stmt->execute([$tahapan_id, $tahapan, $mulai, $selesai, $aktif, $id]);
+                        $success_message = "Jadwal berhasil diupdate.";
+                    } else {
+                        // Insert jadwal baru dengan tahapan_id dan tahapan
+                        $stmt = $conn->prepare("INSERT INTO jadwal_evaluasi (tahun_id, tahapan_id, tahapan, mulai, selesai, aktif) VALUES (?, ?, ?, ?, ?, ?)");
+                        $stmt->execute([$tahun_id, $tahapan_id, $tahapan, $mulai, $selesai, $aktif]);
+                        $success_message = "Jadwal berhasil ditambahkan.";
+                    }
+                }
+                break;
+                
+            case 'delete':
+                $id = intval($_POST['id'] ?? 0);
+                if (!$id) {
+                    $error_message = 'ID tidak valid.';
+                } else {
+                    $stmt = $conn->prepare("DELETE FROM jadwal_evaluasi WHERE id = ?");
+                    $stmt->execute([$id]);
+                    $success_message = "Jadwal berhasil dihapus.";
+                }
+                break;
+                
+            default:
+                $error_message = 'Aksi tidak dikenal.';
+                break;
+        }
+    } catch (PDOException $e) {
+        $error_message = 'Database error: ' . $e->getMessage();
+    }
+}
+
+// ========== Ambil data tahun & tentukan tahun aktif ==========
+$daftarTahun = $conn->query("SELECT id, nama_tahun FROM tahun ORDER BY nama_tahun DESC")->fetchAll(PDO::FETCH_ASSOC);
+
+// Ambil data tahapan untuk dropdown
+$daftarTahapan = $conn->query("SELECT id, nama_tahapan FROM tahapan ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+
+// Ambil tahun aktif dari field aktif=1
+$tahun_aktif = $conn->query("SELECT id FROM tahun WHERE aktif = 1 LIMIT 1")->fetchColumn();
+
+// Ambil tahun dari parameter GET atau gunakan tahun aktif sebagai default
+$tahun_id = isset($_GET['tahun_id']) ? intval($_GET['tahun_id']) : $tahun_aktif;
+
+// ambil jadwal berdasarkan tahun yang dipilih dengan status aktif dari tabel tahun
+$jadwal = $conn->prepare(
+    "SELECT jadwal_evaluasi.id, jadwal_evaluasi.tahapan_id, th.nama_tahapan as tahapan, jadwal_evaluasi.mulai, jadwal_evaluasi.selesai, jadwal_evaluasi.aktif as jadwal_aktif, t.aktif as tahun_aktif
      FROM jadwal_evaluasi
-     WHERE tahun_id = ?
-     ORDER BY mulai ASC"
+     JOIN tahun t ON jadwal_evaluasi.tahun_id = t.id
+     LEFT JOIN tahapan th ON jadwal_evaluasi.tahapan_id = th.id
+     WHERE jadwal_evaluasi.tahun_id = ?
+     ORDER BY jadwal_evaluasi.mulai ASC"
 );
 $jadwal->execute([$tahun_id]);
 $rows = $jadwal->fetchAll(PDO::FETCH_ASSOC);
@@ -36,14 +111,43 @@ $rows = $jadwal->fetchAll(PDO::FETCH_ASSOC);
     <div class="row mb-2 text-center">
         <div class="col">
             <h3>Master Jadwal Evaluasi</h3>
+            <?php 
+            // Tampilkan info tahun yang sedang dipilih
+            $nama_tahun_aktif = '';
+            foreach ($daftarTahun as $t) {
+                if ($t['id'] == $tahun_id) {
+                    $nama_tahun_aktif = $t['nama_tahun'];
+                    break;
+                }
+            }
+            ?>
+            <?php if ($nama_tahun_aktif): ?>
+                <small class="text-muted">Tahun: <?= htmlspecialchars($nama_tahun_aktif); ?></small>
+            <?php endif; ?>
         </div>
     </div>
+    
+    <!-- Notification messages -->
+    <?php if (!empty($success_message)): ?>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <?php echo htmlspecialchars($success_message); ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($error_message)): ?>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <?php echo htmlspecialchars($error_message); ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
+    
     <div class="row mb-2 align-items-center">
         <div class="col-md-11 mb-1">
-            <button class="btn btn-sm btn-primary" id="btnTambahJadwal">Tambah Jadwal</button>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">Tambah Jadwal</button>
         </div>
         <div class="col-md-1 mb-1">
-            <select class="form-select form-select-sm" id="tahunSelect">
+            <select class="form-select form-select-sm" id="tahunSelect" onchange="changeTahun(this.value)">
                <?php foreach ($daftarTahun as $t): ?>
                   <option value="<?= $t['id'] ?>" <?= $t['id'] == $tahun_id ? 'selected' : '' ?>>
                       <?= htmlspecialchars($t['nama_tahun']) ?>
@@ -73,23 +177,21 @@ $rows = $jadwal->fetchAll(PDO::FETCH_ASSOC);
                     <td><?= date('d-m-Y', strtotime($r['mulai'])) ?></td>
                     <td><?= date('d-m-Y', strtotime($r['selesai'])) ?></td>
                     <td>
-                        <?= $r['aktif']
+                        <?= $r['tahun_aktif']
                             ? '<span class="badge bg-success">Aktif</span>'
                             : '<span class="badge bg-secondary">Tidak Aktif</span>'
                         ?>
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-warning btnEdit" 
-                            data-id="<?= $r['id'] ?>"
-                            data-tahapan="<?= htmlspecialchars($r['tahapan']) ?>"
-                            data-mulai="<?= $r['mulai'] ?>"
-                            data-selesai="<?= $r['selesai'] ?>"
-                            data-aktif="<?= $r['aktif'] ?>">
+                        <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal"
+                            onclick="editJadwal(<?= $r['id']; ?>, <?= $r['tahapan_id'] ?? 0; ?>, '<?= $r['mulai']; ?>', '<?= $r['selesai']; ?>', <?= $r['jadwal_aktif']; ?>)">
                             Edit
                         </button>
-                        <button class="btn btn-sm btn-danger btnHapus" data-id="<?= $r['id'] ?>">
-                            Hapus
-                        </button>
+                        <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Yakin ingin menghapus jadwal <?= addslashes(htmlspecialchars($r['tahapan'])); ?>?')">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= $r['id']; ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -101,137 +203,156 @@ $rows = $jadwal->fetchAll(PDO::FETCH_ASSOC);
     </div>
 </div>
 
-<!-- MODAL EDIT JADWAL -->
-<div class="modal fade" id="modalEditJadwal" tabindex="-1">
+<!-- Modal Tambah Jadwal -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
     <div class="modal-dialog">
-        <form class="modal-content" id="formEditJadwal">
-            <div class="modal-header">
-                <h5 class="modal-title">Edit Jadwal Evaluasi</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" name="id" id="editId">
-                <div class="mb-3">
-                    <label for="editTahapan" class="form-label">Tahapan</label>
-                    <input type="text" class="form-control" name="tahapan" id="editTahapan" required>
+        <div class="modal-content">
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
+                <input type="hidden" name="tahun_id" value="<?= $tahun_id; ?>">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="addModalLabel">Tambah Jadwal Evaluasi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="mb-3">
-                    <label for="editMulai" class="form-label">Tanggal Mulai</label>
-                    <input type="date" class="form-control" name="mulai" id="editMulai" required>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="tahapan_id" class="form-label">Tahapan</label>
+                        <select class="form-select" name="tahapan_id" id="tahapan_id" required>
+                            <option value="">-- Pilih Tahapan --</option>
+                            <?php foreach ($daftarTahapan as $tahapan_item): ?>
+                                <option value="<?= $tahapan_item['id'] ?>">
+                                    <?= htmlspecialchars($tahapan_item['nama_tahapan']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="mulai" class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" name="mulai" id="mulai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="selesai" class="form-label">Tanggal Selesai</label>
+                        <input type="date" class="form-control" name="selesai" id="selesai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="aktif" class="form-label">Status Jadwal</label>
+                        <select class="form-select" name="aktif" id="aktif">
+                            <option value="1">Aktif</option>
+                            <option value="0">Tidak Aktif</option>
+                        </select>
+                        <small class="text-muted">Note: Status tampilan berdasarkan tahun aktif, bukan status jadwal ini.</small>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label for="editSelesai" class="form-label">Tanggal Selesai</label>
-                    <input type="date" class="form-control" name="selesai" id="editSelesai" required>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success">Simpan</button>
                 </div>
-                <div class="mb-3">
-                    <label for="editAktif" class="form-label">Status</label>
-                    <select class="form-select" name="aktif" id="editAktif">
-                        <option value="1">Aktif</option>
-                        <option value="0">Tidak Aktif</option>
-                    </select>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Simpan</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 </div>
 
-<!-- MODAL KONFIRMASI HAPUS -->
-<div class="modal fade" id="modalHapusJadwal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<!-- Modal Edit Jadwal -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Konfirmasi Hapus</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p class="mb-0">Yakin ingin menghapus jadwal <strong id="namaJadwalHapus"></strong>?</p>
-                <small class="text-muted">Data yang dihapus tidak dapat dikembalikan.</small>
-                <input type="hidden" id="hapusJadwalId">
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-danger" id="btnKonfirmasiHapus">Hapus</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            </div>
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
+                <input type="hidden" name="id" id="edit_id">
+                <input type="hidden" name="tahun_id" value="<?= $tahun_id; ?>">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="editModalLabel">Edit Jadwal Evaluasi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="edit_tahapan_id" class="form-label">Tahapan</label>
+                        <select class="form-select" name="tahapan_id" id="edit_tahapan_id" required>
+                            <option value="">-- Pilih Tahapan --</option>
+                            <?php foreach ($daftarTahapan as $tahapan_item): ?>
+                                <option value="<?= $tahapan_item['id'] ?>">
+                                    <?= htmlspecialchars($tahapan_item['nama_tahapan']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_mulai" class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" name="mulai" id="edit_mulai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_selesai" class="form-label">Tanggal Selesai</label>
+                        <input type="date" class="form-control" name="selesai" id="edit_selesai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_aktif" class="form-label">Status Jadwal</label>
+                        <select class="form-select" name="aktif" id="edit_aktif">
+                            <option value="1">Aktif</option>
+                            <option value="0">Tidak Aktif</option>
+                        </select>
+                        <small class="text-muted">Note: Status tampilan berdasarkan tahun aktif, bukan status jadwal ini.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 <script>
-$(function () {
-    // Handler tahun select
+$(document).ready(function() {
+    $('#tblJadwal').DataTable();
+    
+    // Handler tahun select - reload dengan tahun_id yang dipilih
     $('#tahunSelect').on('change', function () {
-        window.location.search = 'http://localhost:8888/index.php?page=e9p3as2w&tahun_id=' + $(this).val();
-    });
-
-    // Handler Edit Jadwal
-    $('.btnEdit').on('click', function() {
-        let id = $(this).data('id');
-        let tahapan = $(this).data('tahapan');
-        let mulai = $(this).data('mulai');
-        let selesai = $(this).data('selesai');
-        let aktif = $(this).data('aktif');
-
-        $('#editId').val(id);
-        $('#editTahapan').val(tahapan);
-        $('#editMulai').val(mulai);
-        $('#editSelesai').val(selesai);
-        $('#editAktif').val(aktif);
-
-        $('#modalEditJadwal').modal('show');
-    });
-
-    // Submit Form Edit
-    $('#formEditJadwal').on('submit', function(e) {
-        e.preventDefault();
-        $.post('ajaxJadwal.php', {
-            action: 'edit',
-            id: $('#editId').val(),
-            tahapan: $('#editTahapan').val(),
-            mulai: $('#editMulai').val(),
-            selesai: $('#editSelesai').val(),
-            aktif: $('#editAktif').val()
-        }, function(res) {
-            if (res.success) {
-                $('#modalEditJadwal').modal('hide');
-                location.reload();
-            } else {
-                alert(res.msg || 'Gagal mengupdate jadwal');
-            }
-        }, 'json');
-    });
-
-    // Handler Hapus Jadwal - Tampilkan Modal
-    $('.btnHapus').on('click', function() {
-        let id = $(this).data('id');
-        let tahapan = $(this).closest('tr').find('td:nth-child(2)').text(); // Ambil nama tahapan dari tabel
+        var tahunId = $(this).val();
+        console.log('Tahun dipilih:', tahunId); // Debug log
         
-        $('#hapusJadwalId').val(id);
-        $('#namaJadwalHapus').text(tahapan);
-        $('#modalHapusJadwal').modal('show');
-    });
-
-    // Konfirmasi Hapus dari Modal
-    $('#btnKonfirmasiHapus').on('click', function() {
-        let id = $('#hapusJadwalId').val();
+        // Ambil URL saat ini tanpa query string
+        var currentUrl = window.location.pathname;
+        var pageParam = new URLSearchParams(window.location.search).get('page');
         
-        $.post('ajaxJadwal.php', {
-            action: 'hapus',
-            id: id
-        }, function(res) {
-            $('#modalHapusJadwal').modal('hide');
-            if (res.success) {
-                location.reload();
-            } else {
-                alert(res.msg || 'Gagal menghapus jadwal');
-            }
-        }, 'json');
+        console.log('Current URL:', currentUrl); // Debug log
+        console.log('Page param:', pageParam); // Debug log
+        
+        if (pageParam) {
+            // Jika ada parameter page, pertahankan
+            window.location.href = currentUrl + '?page=' + pageParam + '&tahun_id=' + tahunId;
+        } else {
+            // Jika tidak ada parameter page, hanya gunakan tahun_id
+            window.location.href = currentUrl + '?tahun_id=' + tahunId;
+        }
     });
-
 });
+
+// Backup function untuk onchange handler
+function changeTahun(tahunId) {
+    console.log('changeTahun called with:', tahunId);
+    
+    // Ambil URL saat ini
+    var currentUrl = window.location.pathname;
+    var urlParams = new URLSearchParams(window.location.search);
+    var pageParam = urlParams.get('page');
+    
+    if (pageParam) {
+        window.location.href = currentUrl + '?page=' + pageParam + '&tahun_id=' + tahunId;
+    } else {
+        window.location.href = currentUrl + '?tahun_id=' + tahunId;
+    }
+}
+
+// Function untuk populate edit modal
+function editJadwal(id, tahapan_id, mulai, selesai, aktif) {
+    console.log('Edit jadwal:', id, tahapan_id, mulai, selesai, aktif);
+    $('#edit_id').val(id);
+    $('#edit_tahapan_id').val(tahapan_id);
+    $('#edit_mulai').val(mulai);
+    $('#edit_selesai').val(selesai);
+    $('#edit_aktif').val(aktif);
+}
 </script>
 
 

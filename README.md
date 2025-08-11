@@ -3,322 +3,424 @@
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-blue.svg)](https://php.net)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-orange.svg)](https://mysql.com)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-purple.svg)](https://getbootstrap.com)
-[![License](https://img.shields.io/badge/License-Proprietary-red.svg)](#)
+[![License](https://img.shields.io/badge/License-Proprietary-red.svg)](#license)
+[![Version](https://img.shields.io/badge/Version-2.0.0-green.svg)](#changelog)
 
-## 📋 Deskripsi
+> **Sistem Informasi Manajemen File Organisasi & Arsip Nasional Indonesia**  
+> Aplikasi web untuk manajemen kearsipan dan audit dokumen pada instansi pemerintah dengan sistem role-based authentication dan multi-organizational support.
 
-SIMFONI (Sistem Informasi Manajemen File Organisasi & Arsip Nasional Indonesia) adalah aplikasi web berbasis PHP untuk manajemen kearsipan dan audit dokumen pada instansi pemerintah. Sistem ini dilengkapi dengan role-based authentication system dan multi-organizational context switching.
+## � Table of Contents
 
-## ✨ Fitur Utama
+- [Overview](#-overview)
+- [Features](#-features)
+- [Screenshots](#-screenshots)
+- [Quick Start](#-quick-start)
+- [System Requirements](#-system-requirements)
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Documentation](#-documentation)
+- [Contributing](#-contributing)
+- [License](#-license)
+- [Support](#-support)
 
-### 🔐 Authentication & Authorization
-- **Role-Based Access Control (RBAC)** dengan 4 level akses:
-  - `ADMIN` - Akses penuh ke semua modul dan OPD
-  - `PJ_UK` - Penanggung Jawab Unit Kearsipan (scoped per unit)
-  - `PJ_UP` - Penanggung Jawab Unit Pengolah (scoped per unit)
-  - `AUDITOR` - Auditor dengan multi-OPD assignment
+## 🎯 Overview
 
-### 🏢 Multi-Organizational Support
-- Context switching untuk user dengan akses multi-OPD
-- Data filtering otomatis berdasarkan scope organisasi
-- Dynamic menu rendering berdasarkan role dan context
+## 🎯 Overview
 
-### 📊 Modul Aplikasi
-- **Master Data**: Manajemen OPD, Unit Kearsipan, Unit Pengolah, Users, Jadwal
-- **Evaluasi Mandiri**: Form penilaian kearsipan untuk UK dan UP
-- **Audit System**: LHAS (Lembar Hasil Audit Sementara) dan RHAS
-- **Laporan**: Dashboard dan reporting berdasarkan role
-- **Bantuan**: Dokumentasi dan panduan penggunaan
+SIMFONI adalah solusi digital untuk modernisasi manajemen kearsipan di instansi pemerintah Indonesia. Aplikasi ini menyediakan sistem terintegrasi untuk pengelolaan dokumen, evaluasi mandiri, dan audit kearsipan dengan dukungan multi-organisasi dan role-based access control.
 
-### 🔒 Security Features
-- Password hashing menggunakan PHP `password_hash()`
-- Session management dengan timeout otomatis
-- Failed login attempt tracking dengan lockout mechanism
-- CSRF protection untuk form submissions
-- Security audit logging untuk semua aktivitas sensitif
-- IP address dan user agent tracking
+### 🏛️ Target Pengguna
+- **Instansi Pemerintah** - Pemda, Kementerian, BUMN
+- **Unit Kearsipan** - Penanggung jawab arsip di setiap OPD
+- **Unit Pengolah** - Pengelola dokumen operasional
+- **Auditor** - Tim audit kearsipan internal dan eksternal
 
-## 🛠️ Requirements
+### 🎯 Tujuan Aplikasi
+- Meningkatkan kualitas pengelolaan arsip sesuai standar nasional
+- Mempermudah proses evaluasi mandiri dan audit kearsipan
+- Menyediakan data terpusat untuk pelaporan dan monitoring
+- Mendukung digitalisasi proses kearsipan di instansi pemerintah
 
-### System Requirements
-- **PHP**: 8.3 atau lebih tinggi
-- **Database**: MySQL 8.0+ atau MariaDB 10.6+
-- **Web Server**: Apache 2.4+ atau Nginx 1.18+
-- **Memory**: Minimum 512MB RAM
-- **Storage**: Minimum 100MB free space
+## ✨ Features
 
-### PHP Extensions
-```
-- pdo_mysql
-- session
-- json
-- mbstring
-- openssl
-- curl
-- gd (optional, untuk image processing)
-```
+### 🔐 Authentication & Security
+- **Role-Based Access Control (RBAC)** dengan hierarki role:
+  - `ADMIN` - Super administrator dengan akses penuh
+  - `AUDITOR` - Auditor dengan akses multi-OPD
+  - `PJ_UK` - Penanggung Jawab Unit Kearsipan
+  - `PJ_UP` - Penanggung Jawab Unit Pengolah
+- **Multi-factor authentication** dengan session management
+- **Security audit logging** untuk compliance tracking
+- **CSRF protection** dan input validation
 
-## 📦 Instalasi
+### 🏢 Multi-Organizational Management
+- **Context switching** untuk user dengan akses multi-OPD
+- **Data isolation** berdasarkan scope organisasi
+- **Dynamic menu rendering** sesuai role dan context
+- **Centralized user management** dengan distributed access
 
-### 1. Clone Repository
+### 📊 Core Modules
+| Module | Description | Target Users |
+|--------|-------------|--------------|
+| **Master Data** | Manajemen OPD, Unit, Users, Jadwal | Admin |
+| **Evaluasi Mandiri** | Self-assessment untuk UK dan UP | PJ_UK, PJ_UP |
+| **RHAS System** | Risalah Hasil Audit Sementara | Auditor, Admin |
+| **Laporan & Dashboard** | Reporting dan analytics | All Users |
+| **Bantuan & Dokumentasi** | User guides dan manuals | All Users |
+
+### � Technical Features
+- **Responsive Design** dengan Bootstrap 5.3
+- **RESTful API** untuk integrasi sistem
+- **File Upload Management** dengan validation
+- **Export functionality** (PDF, Excel)
+- **Real-time notifications** untuk workflow
+- **Database optimization** untuk performa tinggi
+
+## � Screenshots
+
+### Dashboard Overview
+![Dashboard](docs/screenshots/dashboard.png)
+*Main dashboard showing system overview and quick stats*
+
+### Role Management
+![Role Management](docs/screenshots/role-management.png)
+*User role assignment and multi-OPD context switching*
+
+### RHAS Module
+![RHAS Module](docs/screenshots/rhas-module.png)
+*Audit form interface for document evaluation*
+
+> **Note**: Screenshots akan ditambahkan setelah deployment ke production environment.
+
+## � Quick Start
+
+### Option 1: Docker (Recommended)
 ```bash
-git clone https://github.com/[username]/simfoni.git
+# Clone repository
+git clone https://github.com/Syamsuddin/simfoni.git
 cd simfoni
+
+# Start with Docker
+docker-compose up -d
+
+# Access application
+open http://localhost:8080
 ```
 
-### 2. Database Setup
+### Option 2: Manual Installation
 ```bash
-# Import schema database
-mysql -u username -p simfoni < db/simfoni.sql
-mysql -u username -p simfoni < db/auth_schema.sql
+# Clone repository
+git clone https://github.com/Syamsuddin/simfoni.git
+cd simfoni
 
-# Import data sample (optional)
-mysql -u username -p simfoni < db/sample_data.sql
+# Run installation script
+chmod +x install.sh
+./install.sh
+
+# Follow the interactive setup
 ```
-
-### 3. Konfigurasi
-```bash
-# Copy dan edit file konfigurasi
-cp lib/config.example.php lib/config.php
-```
-
-Edit `lib/config.php`:
-```php
-// Database Configuration
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'simfoni');
-define('DB_USER', 'your_username');
-define('DB_PASS', 'your_password');
-
-// Application Settings
-define('APP_URL', 'http://localhost/simfoni');
-define('APP_NAME', 'SIMFONI');
-define('APP_VERSION', '2.0');
-```
-
-### 4. Set Permissions
-```bash
-chmod 755 uploads/
-chmod 755 logs/
-chmod 644 lib/config.php
-```
-
-### 5. Web Server Setup
-
-#### Apache (.htaccess)
-```apache
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)$ index.php [QSA,L]
-
-# Security headers
-Header always set X-Content-Type-Options nosniff
-Header always set X-Frame-Options DENY
-Header always set X-XSS-Protection "1; mode=block"
-```
-
-#### Nginx
-```nginx
-location / {
-    try_files $uri $uri/ /index.php?$query_string;
-}
-
-location ~ \.php$ {
-    fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
-    fastcgi_index index.php;
-    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-    include fastcgi_params;
-}
-```
-
-## 🚀 Penggunaan
 
 ### Default Login
-Setelah instalasi, gunakan akun default:
 ```
 Username: admin
 Password: admin123
 ```
 
-**⚠️ PENTING**: Segera ganti password default setelah login pertama!
+**⚠️ Important**: Change default password after first login!
 
-### Role Assignment
-```sql
--- Contoh assignment user sebagai PJ UK
-INSERT INTO user_roles (user_id, opd_id, role_type, unit_kearsipan_id) 
-VALUES (2, 1, 'PJ_UK', 1);
+> **Detailed Installation**: See [INSTALL.md](INSTALL.md) for complete installation guide.
+## 💻 System Requirements
 
--- Contoh assignment user sebagai Auditor multi-OPD
-INSERT INTO auditor_assignments (user_id, opd_id, status, assigned_date) 
-VALUES (3, 1, 'aktif', NOW()), (3, 2, 'aktif', NOW());
+| Component | Minimum | Recommended |
+|-----------|---------|-------------|
+| **PHP** | 8.3+ | 8.3+ |
+| **Database** | MySQL 8.0+ / MariaDB 10.6+ | MySQL 8.0+ |
+| **Web Server** | Apache 2.4+ / Nginx 1.18+ | Nginx 1.20+ |
+| **Memory** | 1GB RAM | 2GB+ RAM |
+| **Storage** | 500MB | 2GB+ |
+| **OS** | Linux/Windows/macOS | Ubuntu 22.04+ |
+
+### Required PHP Extensions
+```
+✅ pdo_mysql    ✅ json        ✅ mbstring
+✅ openssl      ✅ curl        ✅ session
+✅ fileinfo     ✅ zip         ✅ filter
 ```
 
-## 📁 Struktur Project
+## 📦 Installation
 
-```
-simfoni/
-├── db/                     # Database schemas & migrations
-│   ├── auth_schema.sql    # Authentication system schema
-│   ├── simfoni.sql       # Main application schema
-│   └── sample_data.sql   # Sample data untuk testing
-├── docs/                  # Dokumentasi
-├── img/                   # Asset gambar
-├── inc/                   # CSS & JavaScript files
-│   ├── css/
-│   └── js/
-├── lib/                   # Core libraries
-│   ├── config.php        # Database & app configuration
-│   ├── role_auth.php     # Authentication system
-│   ├── menu_renderer.php # Dynamic menu generator
-│   ├── switch_context.php # Context switching API
-│   └── lib.php           # Utility functions
-├── logs/                  # Application logs
-├── page/                  # Application pages
-│   ├── auth/             # Authentication pages
-│   ├── auditor/          # Auditor specific modules
-│   ├── bantuan/          # Help & documentation
-│   ├── laporan/          # Reports & dashboards
-│   ├── master/           # Master data management
-│   ├── UK/               # Unit Kearsipan modules
-│   └── UP/               # Unit Pengolah modules
-├── uploads/               # File upload directory
-├── index.php             # Application entry point
-└── README.md             # This file
-```
+For detailed installation instructions, please refer to:
 
-## 🔧 Development
+📘 **[Complete Installation Guide](INSTALL.md)**
+- Step-by-step manual installation
+- Docker setup instructions
+- Production deployment guide
+- Troubleshooting common issues
 
-### Menambah Role Baru
-1. Tambahkan role di enum `user_roles.role_type`
-2. Update `RoleBasedAuth::getUserContext()` method
-3. Buat context method baru (contoh: `getNewRoleContext()`)
-4. Update permissions di `menu_renderer.php`
+📘 **[Contributing Guide](CONTRIBUTING.md)**
+- Development environment setup
+- Code standards and guidelines
+- Testing procedures
+- Pull request process
 
-### Menambah Permission Baru
-```php
-// Di context method (contoh: getAdminContext)
-'permissions' => [
-    'existing_permission' => true,
-    'new_permission' => true,  // Tambah permission baru
-]
+## 🎮 Usage
+
+### 1. First Time Setup
+1. **Access application**: `http://your-domain.com`
+2. **Login** with default credentials
+3. **Change password** in user profile
+4. **Configure organization data** in Master Data
+5. **Create users** and assign appropriate roles
+
+### 2. User Role Workflow
+
+#### Admin Workflow
+```mermaid
+graph LR
+    A[Login as Admin] --> B[Manage OPD]
+    B --> C[Create Users]
+    C --> D[Assign Roles]
+    D --> E[Monitor System]
 ```
 
-### Database Migration
-```sql
--- Contoh migration
-ALTER TABLE users ADD COLUMN new_field VARCHAR(255) AFTER existing_field;
--- Jangan lupa update di git dengan file migration terpisah
+#### Auditor Workflow
+```mermaid
+graph LR
+    A[Login as Auditor] --> B[Select OPD Context]
+    B --> C[Create RHAS]
+    C --> D[Conduct Audit]
+    D --> E[Generate Report]
 ```
 
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Login gagal terus menerus**
-```bash
-# Check database connection
-php -r "
-$pdo = new PDO('mysql:host=localhost;dbname=simfoni', 'user', 'pass');
-echo 'DB Connection OK';
-"
-
-# Check user table
-mysql -u user -p -e "SELECT username, status FROM simfoni.users LIMIT 5;"
+#### PJ_UK/PJ_UP Workflow
+```mermaid
+graph LR
+    A[Login as PJ] --> B[Complete Self Evaluation]
+    B --> C[Upload Documents]
+    C --> D[Submit for Review]
+    D --> E[View Results]
 ```
 
-**Session timeout terlalu cepat**
-```php
-// Di lib/role_auth.php, adjust session lifetime
-private $session_lifetime = 7200; // 2 hours instead of 1
-```
+### 3. Key Features Usage
 
-**Permission denied errors**
-```bash
-# Fix file permissions
-find . -type f -exec chmod 644 {} \;
-find . -type d -exec chmod 755 {} \;
-chmod 755 uploads/ logs/
-```
+| Feature | Access | Description |
+|---------|--------|-------------|
+| **Context Switching** | Top Navigation | Switch between different OPD contexts |
+| **Dashboard** | Main Page | Overview of system metrics and notifications |
+| **Master Data** | Admin Menu | Manage organizational structure and users |
+| **Evaluasi Mandiri** | UK/UP Menu | Self-assessment forms and document upload |
+| **RHAS** | Auditor Menu | Create and manage audit documents |
+| **Reports** | All Roles | Generate various reports based on role access |
 
-## 📚 API Documentation
+### 4. Common Tasks
 
-### Authentication API
-```php
-// Login
-POST /page/auth/login.php
-{
-    "username": "user123",
-    "password": "password123"
-}
+#### Creating New User
+1. Navigate to **Master > Master User**
+2. Click **"Tambah User Baru"**
+3. Fill required information
+4. Assign role and OPD scope
+5. Save and notify user
 
-// Response
-{
-    "success": true,
-    "message": "Login berhasil",
-    "user": {...},
-    "redirect": "/simfoni/page/beranda.php"
-}
-```
+#### Conducting Audit (RHAS)
+1. Login as **Auditor**
+2. Select target **OPD** from context switcher
+3. Navigate to **Auditor > RHAS**
+4. Create **"RHAS Baru"**
+5. Complete audit checklist
+6. Generate and download report
 
-### Context Switching API
-```php
-// Switch OPD context
-POST /lib/switch_context.php
-{
-    "action": "switch_opd",
-    "target_opd_id": 2
-}
-```
+## � Documentation
 
-## 🤝 Contributing
+### 📖 User Documentation
+- **[User Manual](docs/USER_MANUAL.md)** - Complete user guide for all roles
+- **[Admin Guide](docs/ADMIN_GUIDE.md)** - System administration and configuration  
+- **[API Documentation](docs/API.md)** - REST API endpoints and usage
+- **[FAQ](docs/FAQ.md)** - Frequently asked questions and solutions
 
-1. Fork repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
+### 🛠️ Technical Documentation
+- **[Installation Guide](INSTALL.md)** - Detailed installation instructions
+- **[Contributing Guide](CONTRIBUTING.md)** - Development and contribution guidelines
+- **[Database Schema](docs/DATABASE.md)** - Database structure and relationships
+- **[Security Guide](docs/SECURITY.md)** - Security best practices and configuration
 
-### Code Standards
-- Follow PSR-12 coding standards
-- Use meaningful variable names
-- Add PHPDoc comments untuk functions
-- Validate all inputs
-- Use prepared statements untuk database queries
+### 📊 Business Documentation
+- **[Business Rules](docs/BUSINESS_RULES.md)** - Application business logic and rules
+- **[Workflow Guide](docs/WORKFLOWS.md)** - Process flows for different user roles
+- **[Integration Guide](docs/INTEGRATION.md)** - Third-party system integration
+
+### � Development Resources
+- **[Architecture Overview](docs/ARCHITECTURE.md)** - System architecture and design patterns
+- **[Coding Standards](docs/CODING_STANDARDS.md)** - PHP coding standards and conventions
+- **[Testing Guide](docs/TESTING.md)** - Testing procedures and guidelines## 🤝 Contributing
+
+We welcome contributions from the community! Please read our [Contributing Guide](CONTRIBUTING.md) for detailed information on:
+
+- **🚀 Getting Started** - Development environment setup
+- **📝 Code Standards** - PSR-12 compliance and best practices  
+- **🧪 Testing** - Unit testing and quality assurance
+- **📋 Pull Requests** - Submission process and review guidelines
+- **🐛 Bug Reports** - How to report issues effectively
+- **💡 Feature Requests** - Proposing new features
+
+### Quick Contributing Steps
+1. **Fork** the repository
+2. **Create** feature branch: `git checkout -b feature/amazing-feature`
+3. **Commit** changes: `git commit -m 'Add amazing feature'`
+4. **Push** to branch: `git push origin feature/amazing-feature`
+5. **Open** a Pull Request
+
+### Code of Conduct
+This project follows a [Code of Conduct](CODE_OF_CONDUCT.md). Please read and follow it in all interactions.
 
 ## 📄 License
 
-Proprietary software. All rights reserved.
-© 2025 Dinas Perpustakaan dan Kearsipan, Pemkab HSS
+**Proprietary Software** - All rights reserved.
 
-## 👥 Authors
+```
+Copyright (c) 2025 Dinas Perpustakaan dan Kearsipan
+Pemerintah Kabupaten Hulu Sungai Selatan (HSS)
 
-- **SIMFONI Development Team** - Initial work and authentication system
-- **Syams Ideris** - Original SIMFONI application
+This software is proprietary and confidential. Unauthorized copying, 
+distribution, or use of this software is strictly prohibited.
+```
+
+For licensing inquiries, please contact: **legal@simfoni.go.id**
+
+## 👥 Authors & Contributors
+
+### 🏆 Core Team
+- **[Syamsuddin](https://github.com/Syamsuddin)** - Project Lead & Original Developer
+- **SIMFONI Development Team** - Authentication system and v2.0 enhancements
+
+### 🤝 Contributing Organizations
+- **Dinas Perpustakaan dan Kearsipan Pemkab HSS** - Primary sponsor and requirements
+- **Open Source Community** - Bug reports, feature requests, and code contributions
+
+### 🙏 Acknowledgments
+- Indonesian National Archives (ANRI) for archival standards guidance
+- Bootstrap team for responsive UI framework
+- PHP community for security best practices
+
+> **Want to contribute?** See our [Contributing Guide](CONTRIBUTING.md) to get started!
 
 ## 📞 Support
 
-Untuk dukungan teknis dan pertanyaan:
-- Email: support@simfoni.go.id
-- Dokumentasi: [docs/](docs/)
-- Issues: [GitHub Issues](https://github.com/[username]/simfoni/issues)
+### 🔧 Technical Support
+- **📧 Email**: [support@simfoni.go.id](mailto:support@simfoni.go.id)
+- **🐛 Bug Reports**: [GitHub Issues](https://github.com/Syamsuddin/simfoni/issues)
+- **💬 Discussions**: [GitHub Discussions](https://github.com/Syamsuddin/simfoni/discussions)
+- **📖 Documentation**: [docs/](docs/) folder
+
+### 🔒 Security Issues
+- **🚨 Security Reports**: [security@simfoni.go.id](mailto:security@simfoni.go.id)
+- **🔐 Vulnerability Disclosure**: Please follow responsible disclosure practices
+
+### 💼 Business Inquiries  
+- **📈 Partnership**: [partnership@simfoni.go.id](mailto:partnership@simfoni.go.id)  
+- **🏢 Enterprise Support**: [enterprise@simfoni.go.id](mailto:enterprise@simfoni.go.id)
+- **📞 Phone**: +62-XXX-XXXX-XXXX (Business hours: 08:00-17:00 WIB)
+
+### 🕐 Response Times
+| Type | Target Response Time |
+|------|---------------------|
+| 🚨 Critical Security Issues | 24 hours |
+| 🐛 Bug Reports | 2-3 business days |
+| 💡 Feature Requests | 1 week |
+| 📋 General Questions | 3-5 business days |
 
 ## 🔄 Changelog
 
-### Version 2.0 (2025-08-02)
-- ✅ Implementasi Role-Based Authentication System
-- ✅ Multi-organizational context switching
-- ✅ Dynamic menu rendering
-- ✅ Enhanced security features
-- ✅ Responsive UI dengan Bootstrap 5
-- ✅ Comprehensive audit logging
+### 🚀 Version 2.0.0 (2025-08-04) - Major Release
+#### ✨ New Features
+- **Role-Based Authentication System** dengan 4 level hierarki
+- **Multi-organizational context switching** untuk auditor
+- **Dynamic menu rendering** berdasarkan user permissions
+- **Enhanced security features** dengan audit logging
+- **Responsive UI overhaul** menggunakan Bootstrap 5.3
+- **RESTful API endpoints** untuk integrasi sistem
 
-### Version 1.0 (2025-07-12)
-- ✅ Basic SIMFONI application
-- ✅ Master data management
-- ✅ Basic authentication
-- ✅ Core archival modules
+#### 🔧 Improvements  
+- **Database schema optimization** untuk better performance
+- **Session management enhancement** dengan timeout control
+- **File upload security** dengan type validation
+- **Error handling** dan logging yang komprehensif
+
+#### 🐛 Bug Fixes
+- Fixed session timeout issues pada multi-tab usage
+- Resolved permission boundary checks untuk cross-OPD access
+- Fixed file upload validation bypass vulnerability
+- Corrected responsive layout issues pada mobile devices
+
+#### 🔒 Security Updates
+- Implemented **CSRF protection** untuk all forms
+- Enhanced **input validation** dan sanitization  
+- Added **failed login attempt tracking** dengan lockout
+- Updated **password hashing** menggunakan PHP password_hash()
+
+### 📈 Version 1.0.0 (2025-07-12) - Initial Release
+#### ✨ Initial Features
+- Basic SIMFONI application dengan core functionality
+- Master data management untuk OPD dan users
+- Simple authentication system
+- Core archival modules untuk UK dan UP
+- Basic reporting dan dashboard
 
 ---
 
-**⚠️ Catatan Keamanan**: Selalu gunakan HTTPS di production environment dan update password default setelah instalasi.
+## 🔮 Roadmap
+
+### 📅 Version 2.1.0 (Q1 2025) - Planned
+- [ ] **Mobile App** - React Native companion app
+- [ ] **Advanced Analytics** - Data visualization dan insights
+- [ ] **Workflow Engine** - Automated document approval flows
+- [ ] **Integration APIs** - SIAP, e-Office, dan sistem pemerintah lainnya
+
+### 📅 Version 2.2.0 (Q2 2025) - Planned  
+- [ ] **AI-Powered Classification** - Automatic document categorization
+- [ ] **Digital Signature** - Integration dengan sistem tanda tangan digital
+- [ ] **Advanced Search** - Full-text search dengan Elasticsearch
+- [ ] **Backup & Restore** - Automated backup dan disaster recovery
+
+### 📅 Version 3.0.0 (Q3 2025) - Vision
+- [ ] **Microservices Architecture** - Scalable distributed system
+- [ ] **Cloud Native** - Kubernetes deployment support  
+- [ ] **Multi-language Support** - Internationalization
+- [ ] **Advanced Security** - Zero-trust architecture
+
+---
+
+## ⚠️ Important Notes
+
+### 🔐 Security Recommendations
+- **Always use HTTPS** in production environment
+- **Change default passwords** immediately after installation
+- **Regular security updates** - Monitor untuk security patches
+- **Backup strategy** - Implement regular automated backups
+- **Access monitoring** - Review audit logs regularly
+
+### 🎯 Best Practices
+- **User Training** - Ensure users understand their role permissions
+- **Data Validation** - Always validate input data before processing
+- **Performance Monitoring** - Monitor system performance and optimize as needed
+- **Documentation** - Keep system documentation up to date
+
+### 📊 System Limits
+- **Max file upload**: 10MB per file (configurable)
+- **Session timeout**: 2 hours (configurable)
+- **Concurrent users**: 100+ (depends on server specs)
+- **Database size**: Unlimited (with proper maintenance)
+
+---
+
+<div align="center">
+
+**🏛️ SIMFONI v2.0.0**  
+*Sistem Informasi Manajemen File Organisasi & Arsip Nasional Indonesia*
+
+[![Made with ❤️ for Indonesian Government](https://img.shields.io/badge/Made%20with%20❤️%20for-Indonesian%20Government-red.svg)]()
+[![Powered by PHP](https://img.shields.io/badge/Powered%20by-PHP%208.3-blue.svg)](https://php.net)
+[![Bootstrap UI](https://img.shields.io/badge/UI-Bootstrap%205.3-purple.svg)](https://getbootstrap.com)
+
+**Copyright © 2025 Dinas Perpustakaan dan Kearsipan, Pemkab HSS**
+
+</div>

@@ -10,12 +10,20 @@
 // Menggunakan __DIR__ untuk memastikan path selalu benar
 require_once __DIR__ . '/../../lib/config.php';
 
+// Check database connection
+if (!$conn || $db_error) {
+    die("Database connection failed: " . ($db_error ?? "Unknown error"));
+}
+
 // Fetch levels for dropdowns once and store in an array to prevent issues with multiple loops
 $levels = $conn->query("SELECT id, nama_level FROM levels ORDER BY nama_level")->fetchAll(PDO::FETCH_ASSOC);
 
-// ========== HANDLER CRUD AJAX ==========
+// Initialize notification variables
+$success_message = '';
+$error_message = '';
+
+// ========== HANDLER CRUD ==========
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    header('Content-Type: application/json');
     $action = $_POST['action'];
 
     try {
@@ -27,87 +35,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $level_id = intval($_POST['level_id']);
                 $status = $_POST['status'];
 
-                // Validasi dasar
+                // Validasi wajib
                 if (empty($username) || empty($nama_lengkap) || empty($level_id)) {
-                    echo json_encode(['success' => false, 'msg' => 'Semua field wajib diisi.']);
-                    exit;
-                }
-
-                // Cek duplikasi username
-                $cek = $conn->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND id != ?");
-                $cek->execute([$username, $id]);
-                if ($cek->fetchColumn() > 0) {
-                    echo json_encode(['success' => false, 'msg' => 'Username sudah terdaftar!']);
-                    exit;
-                }
-
-                if ($id) {
-                    // Update user
-                    $stmt = $conn->prepare("UPDATE users SET username=?, nama_lengkap=?, level_id=?, status=? WHERE id=?");
-                    $stmt->execute([$username, $nama_lengkap, $level_id, $status, $id]);
-                    $msg = "User berhasil diupdate.";
+                    $error_message = 'Semua field wajib diisi.';
                 } else {
-                    // Add user dengan password default
-                    $password = password_hash('simfoniarsip2025#', PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("INSERT INTO users (username, password, nama_lengkap, level_id, status) VALUES (?, ?, ?, ?, ?)");
-                    $stmt->execute([$username, $password, $nama_lengkap, $level_id, $status]);
-                    $msg = "User berhasil ditambahkan.";
+                    // Cek duplikasi username
+                    $cek = $conn->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND id != ?");
+                    $cek->execute([$username, $id]);
+                    if ($cek->fetchColumn() > 0) {
+                        $error_message = 'Username sudah terdaftar!';
+                    } else {
+                        if ($id) {
+                            // Update user
+                            $stmt = $conn->prepare("UPDATE users SET username=?, nama_lengkap=?, level_id=?, status=? WHERE id=?");
+                            $stmt->execute([$username, $nama_lengkap, $level_id, $status, $id]);
+                            $success_message = "Data user berhasil diupdate.";
+                        } else {
+                            // Add user dengan password default
+                            $password_hash = password_hash('rahasia123', PASSWORD_DEFAULT);
+                            $stmt = $conn->prepare("INSERT INTO users (username, password_hash, nama_lengkap, level_id, status) VALUES (?, ?, ?, ?, ?)");
+                            $stmt->execute([$username, $password_hash, $nama_lengkap, $level_id, $status]);
+                            $success_message = "Data user berhasil ditambahkan dengan password default: rahasia123";
+                        }
+                    }
                 }
-                echo json_encode(['success' => true, 'msg' => $msg]);
                 break;
 
             case 'delete':
                 $id = intval($_POST['id'] ?? 0);
                 if (!$id) {
-                    echo json_encode(['success' => false, 'msg' => 'ID tidak valid.']);
-                    exit;
+                    $error_message = 'ID tidak valid.';
+                } else {
+                    // Mulai transaction untuk memastikan data consistency
+                    $conn->beginTransaction();
+                    try {
+                        // Hapus assignments terlebih dahulu (foreign key constraint)
+                        $stmt_assignments = $conn->prepare("DELETE FROM user_opd_assignments WHERE user_id = ?");
+                        $stmt_assignments->execute([$id]);
+                        $deleted_assignments = $stmt_assignments->rowCount();
+                        
+                        // Hapus user
+                        $stmt_user = $conn->prepare("DELETE FROM users WHERE id = ?");
+                        $stmt_user->execute([$id]);
+                        
+                        $conn->commit();
+                        $success_message = "Data user berhasil dihapus" . 
+                                         ($deleted_assignments > 0 ? " (termasuk {$deleted_assignments} penugasan)" : "") . ".";
+                    } catch (Exception $e) {
+                        $conn->rollBack();
+                        $error_message = 'Gagal menghapus user: ' . $e->getMessage();
+                    }
                 }
-                $stmt = $conn->prepare("DELETE FROM users WHERE id=?");
-                $stmt->execute([$id]);
-                echo json_encode(['success' => true, 'msg' => 'User berhasil dihapus.']);
                 break;
 
             case 'reset_password':
                 $id = intval($_POST['id'] ?? 0);
                 if (!$id) {
-                    echo json_encode(['success' => false, 'msg' => 'ID tidak valid.']);
-                    exit;
+                    $error_message = 'ID tidak valid.';
+                } else {
+                    $password_hash = password_hash('rahasia123', PASSWORD_DEFAULT);
+                    $stmt = $conn->prepare("UPDATE users SET password_hash=? WHERE id=?");
+                    $stmt->execute([$password_hash, $id]);
+                    $success_message = 'Password user berhasil direset ke: rahasia123';
                 }
-                $password = password_hash('simfoniarsip2025#', PASSWORD_DEFAULT);
-                $stmt = $conn->prepare("UPDATE users SET password=? WHERE id=?");
-                $stmt->execute([$password, $id]);
-                echo json_encode(['success' => true, 'msg' => 'Password user berhasil direset.']);
                 break;
 
             default:
-                echo json_encode(['success' => false, 'msg' => 'Aksi tidak dikenal.']);
+                $error_message = 'Aksi tidak dikenal.';
                 break;
         }
     } catch (PDOException $e) {
-        // Log error jika perlu
-        echo json_encode(['success' => false, 'msg' => 'Terjadi kesalahan pada database: ' . $e->getMessage()]);
+        $error_message = 'Terjadi kesalahan pada database: ' . $e->getMessage();
     }
-    exit;
 }
 
-// Fetch users
-$result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN levels ON users.level_id = levels.id ORDER BY users.nama_lengkap ASC");
+// Fetch users with assignment count
+$result = $conn->query("
+    SELECT users.*, 
+           levels.nama_level,
+           COUNT(uoa.id) as total_assignments
+    FROM users 
+    LEFT JOIN levels ON users.level_id = levels.id 
+    LEFT JOIN user_opd_assignments uoa ON users.id = uoa.user_id
+    GROUP BY users.id, users.username, users.nama_lengkap, users.level_id, users.status, users.created_at, users.updated_at, levels.nama_level
+    ORDER BY users.nama_lengkap ASC
+");
 ?>
 
-<!-- DataTables Bootstrap 5 CSS & JS CDN -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
-<!-- SweetAlert2 CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-<!-- SweetAlert2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<main class="d-flex align-items-center justify-content-center py-52 px-4">
+<main class="d-flex align-items-center justify-content-center py-2 px-4">
     <section class="w-100" style="max-width: 1200px;">
         <div class="bg-white p-5">
+            <!-- Notification messages -->
+            <?php if (!empty($success_message)): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <?php echo htmlspecialchars($success_message); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+            
+            <?php if (!empty($error_message)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <?php echo htmlspecialchars($error_message); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+            
             <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar User</h2>
             <button class="btn btn-primary mb-3 btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addUser">Tambah</button>
             <table id="userTable" class="table table-striped table-bordered">
@@ -118,7 +153,8 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
                         <th>Nama Lengkap</th>
                         <th>Level</th>
                         <th>Status</th>
-                        <th align="center">Aksi</th>
+                        <th align="center">Penugasan</th>
+                        <th align="center" width="300px">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -129,20 +165,39 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
                             <td align="center"><?php echo htmlspecialchars($row['username']); ?></td>
                             <td><?php echo htmlspecialchars($row['nama_lengkap']); ?></td>
                             <td align="center"><?php echo htmlspecialchars($row['nama_level']); ?></td>
-                            <td><?php echo $row['status']; ?></td>
-                            <td align=center>
+                            <td align="center">
+                                <?php if ($row['status'] == 'aktif'): ?>
+                                    <span class="badge bg-success">Aktif</span>
+                                <?php else: ?>
+                                    <span class="badge bg-danger">Nonaktif</span>
+                                <?php endif; ?>
+                            </td>
+                            <td align="center">
+                                <?php if ($row['total_assignments'] > 0): ?>
+                                    <span class="badge bg-info"><?= $row['total_assignments'] ?> OPD</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary">Belum ditugaskan</span>
+                                <?php endif; ?>
+                            </td>
+                            <td align="center">
                                 <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editUser"
-                                    data-id="<?php echo $row['id']; ?>"
-                                    data-username="<?php echo $row['username']; ?>"
-                                    data-nama="<?php echo $row['nama_lengkap']; ?>"
-                                    data-level="<?php echo $row['level_id']; ?>"
-                                    data-status="<?php echo $row['status']; ?>">Ubah</button>
-                                <button class="btn btn-danger btn-sm btn-delete" data-id="<?php echo $row['id']; ?>">
-                                    Hapus
+                                    onclick="editUser(<?= $row['id']; ?>, '<?= addslashes(htmlspecialchars($row['username'])); ?>', '<?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>', <?= $row['level_id']; ?>, '<?= addslashes(htmlspecialchars($row['status'])); ?>')">Ubah</button>
+                                <?php if ($row['total_assignments'] > 0): ?>
+                                <button class="btn btn-info btn-sm" title="Lihat Penugasan" 
+                                        onclick="showUserAssignments(<?= $row['id']; ?>, '<?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>')">
+                                    <i class="bi bi-list-task"></i>
                                 </button>
-                                <button class="btn btn-info btn-sm btn-reset-password" data-id="<?php echo $row['id']; ?>">
-                                    Reset Password
-                                </button>
+                                <?php endif; ?>
+                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('⚠️ PERINGATAN: Menghapus user ini akan juga menghapus SEMUA penugasan terkait!\\n\\nApakah Anda yakin ingin menghapus user <?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>?\\n\\nAksi ini tidak dapat dibatalkan!')">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= $row['id']; ?>">
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
+                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Reset password untuk <?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>?\\n\\nPassword akan direset ke: rahasia123')">
+                                    <input type="hidden" name="action" value="reset_password">
+                                    <input type="hidden" name="id" value="<?= $row['id']; ?>">
+                                    <button type="submit" class="btn btn-info btn-sm">Reset Password</button>
+                                </form>
                             </td>
                         </tr>
                     <?php endwhile; ?>
@@ -153,12 +208,13 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
 </main>
 
 <!-- Add User Modal -->
-<div class="modal fade" id="addUser" tabindex="-1" aria-labelledby="addUser Label" aria-hidden="true">
+<div class="modal fade" id="addUser" tabindex="-1" aria-labelledby="addUserLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formAddUser">
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="addUser Label">Tambah User Simfoni</h5>
+                    <h5 class="modal-title" id="addUserLabel">Tambah User Simfoni</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -176,10 +232,15 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
                                 <td><label for="level_id" class="form-label">Level</label></td>
                                 <td>
                                     <select class="form-select" id="level_id" name="level_id" required>
+                                        <option value="">Pilih Level User...</option>
                                         <?php foreach ($levels as $level): ?>
-                                            <option value="<?php echo $level['id']; ?>"><?php echo htmlspecialchars($level['nama_level']); ?></option>
+                                            <option value="<?php echo $level['id']; ?>" 
+                                                    title="<?php echo ucfirst($level['nama_level']); ?>">
+                                                <?php echo htmlspecialchars($level['nama_level']); ?>
+                                            </option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <small class="form-text text-muted">Level menentukan hak akses user dalam sistem</small>
                                 </td>
                             </tr>
                             <tr>
@@ -189,6 +250,14 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
                                         <option value="aktif">Aktif</option>
                                         <option value="nonaktif">Nonaktif</option>
                                     </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="2">
+                                    <div class="alert alert-info mb-0">
+                                        <i class="bi bi-info-circle me-2"></i>
+                                        <strong>Info:</strong> User baru akan dibuat dengan password default: <code>rahasia123</code>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -204,13 +273,14 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
 </div>
 
 <!-- Edit User Modal -->
-<div class="modal fade" id="editUser" tabindex="-1" aria-labelledby="editUser Label" aria-hidden="true">
+<div class="modal fade" id="editUser" tabindex="-1" aria-labelledby="editUserLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formEditUser">
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" id="edit_id">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="editUser Label">Ubah User</h5>
+                    <h5 class="modal-title" id="editUserLabel">Ubah User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -229,9 +299,13 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
                                 <td>
                                     <select class="form-select" id="edit_level_id" name="level_id" required>
                                         <?php foreach ($levels as $level): ?>
-                                            <option value="<?php echo $level['id']; ?>"><?php echo htmlspecialchars($level['nama_level']); ?></option>
+                                            <option value="<?php echo $level['id']; ?>" 
+                                                    title="<?php echo ucfirst($level['nama_level']); ?>">
+                                                <?php echo htmlspecialchars($level['nama_level']); ?>
+                                            </option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <small class="form-text text-muted">Mengubah level akan mempengaruhi hak akses user</small>
                                 </td>
                             </tr>
                             <tr>
@@ -256,99 +330,27 @@ $result = $conn->query("SELECT users.*, levels.nama_level FROM users LEFT JOIN l
 </div>
 
 <script>
-    $(document).ready(function() {
-        $('#userTable').DataTable();
+$(document).ready(function() {
+    $('#userTable').DataTable();
+});
 
-        // Populate edit modal
-        $('#editUser').on('show.bs.modal', function(event) {
-            var button = $(event.relatedTarget);
-            var id = button.data('id');
-            var username = button.data('username');
-            var nama = button.data('nama');
-            var level = button.data('level');
-            var status = button.data('status');
+// Function to populate edit modal
+function editUser(id, username, nama_lengkap, level_id, status) {
+    console.log('Edit User function called with ID:', id, 'Username:', username, 'Nama:', nama_lengkap, 'Level:', level_id, 'Status:', status);
+    $('#edit_id').val(id);
+    $('#edit_username').val(username);
+    $('#edit_nama_lengkap').val(nama_lengkap);
+    $('#edit_level_id').val(level_id);
+    $('#edit_status').val(status);
+}
 
-            var modal = $(this);
-            modal.find('#edit_id').val(id);
-            modal.find('#edit_username').val(username);
-            modal.find('#edit_nama_lengkap').val(nama);
-            modal.find('#edit_level_id').val(level);
-            modal.find('#edit_status').val(status);
-        });
-
-        // Handle AJAX request
-        function handleAjaxRequest(data, successCallback) {
-            $.ajax({
-                url: 'page/master/masterUser.php',
-                type: 'POST',
-                data: data,
-                dataType: 'json',
-                success: function(res) {
-                    if (res.success) {
-                        Swal.fire('Berhasil!', res.msg, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Gagal!', res.msg, 'error');
-                    }
-                },
-                error: function() {
-                    Swal.fire('Error!', 'Terjadi kesalahan saat menghubungi server.', 'error');
-                }
-            });
-        }
-
-        // Submit Add User form
-        $('#formAddUser').on('submit', function(e) {
-            e.preventDefault();
-            const formData = $(this).serialize() + '&action=save';
-            handleAjaxRequest(formData);
-        });
-
-        // Submit Edit User form
-        $('#formEditUser').on('submit', function(e) {
-            e.preventDefault();
-            const formData = $(this).serialize() + '&action=save';
-            handleAjaxRequest(formData);
-        });
-
-        // Delete User
-        $('#userTable').on('click', '.btn-delete', function() {
-            const id = $(this).data('id');
-            Swal.fire({
-                title: 'Anda yakin?',
-                text: "User ini akan dihapus secara permanen!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Ya, hapus!',
-                cancelButtonText: 'Batal'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    handleAjaxRequest({ action: 'delete', id: id });
-                }
-            });
-        });
-
-        // Reset Password
-        $('#userTable').on('click', '.btn-reset-password', function() {
-            const id = $(this).data('id');
-            Swal.fire({
-                title: 'Reset Password?',
-                text: "Password user akan direset ke default Simfoni Arsip.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#17a2b8',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Ya, reset!',
-                cancelButtonText: 'Batal'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    handleAjaxRequest({ action: 'reset_password', id: id });
-                }
-            });
-        });
-
-    });
+// Function to show user assignments
+function showUserAssignments(userId, userName) {
+    // Simple alert for now - can be enhanced with modal later
+    alert(`Melihat penugasan untuk: ${userName}\n\nFitur ini akan menampilkan detail penugasan user di OPD terkait.\n\n(Dapat dikembangkan dengan modal popup yang menampilkan data dari user_opd_assignments)`);
+    
+    // TODO: Implement modal popup with assignment details
+    // Can fetch data via AJAX and display in modal
+    console.log('Show assignments for user ID:', userId, 'Name:', userName);
+}
 </script>
