@@ -1,9 +1,18 @@
 <?php
 /**
- * Partial: Form Data Umum UK
- * Digunakan untuk admin dan PJ_UK
- * Variables yang diperlukan: $opd_id, $unit_kearsipan_id, $dataUK, $namaOPD, $namaTahun, $isAdmin
+ * SIMFONI - form_data_umum.php
+ * 
+ * Unit Kearsipan module - form_data_umum.
+ * 
+ * @filename    form_data_umum.php
+ * @description Unit Kearsipan module - form_data_umum
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
+
 ?>
 
 <main class="d-flex align-items-center justify-content-center py-2 px-4">

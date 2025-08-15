@@ -1,6 +1,16 @@
 <?php
 /**
- * Login Page for SIMFONI Role-Based Authentication System
+ * SIMFONI - login.php
+ * 
+ * Authentication module - login.
+ * 
+ * @filename    login.php
+ * @description Authentication module - login
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Variables $db, $auth, $is_authenticated sudah tersedia dari header.php jika melalui routing

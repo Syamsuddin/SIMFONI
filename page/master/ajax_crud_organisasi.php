@@ -1,7 +1,16 @@
 <?php
 /**
- * AJAX CRUD Handler untuk Unit Kearsipan dan Unit Pengolah
- * Handle operasi Create, Read, Update, Delete
+ * SIMFONI - ajax_crud_organisasi.php
+ * 
+ * Master data management - ajax_crud_organisasi.
+ * 
+ * @filename    ajax_crud_organisasi.php
+ * @description Master data management - ajax_crud_organisasi
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Debug mode untuk troubleshooting

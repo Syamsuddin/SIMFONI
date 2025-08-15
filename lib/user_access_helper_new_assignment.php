@@ -1,10 +1,16 @@
 <?php
 /**
- * User Access Control Helper Functions (New Assignment System)
- * File: user_access_helper_new_assignment.php
- * Path: /lib/user_access_helper_new_assignment.php
+ * SIMFONI - user_access_helper_new_assignment.php
  * 
- * This version uses the new user_opd_assignments table for hierarchical access control
+ * Helper functions untuk user_access_helper_new_assignment.
+ * 
+ * @filename    user_access_helper_new_assignment.php
+ * @description Helper functions untuk user_access_helper_new_assignment
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 /**

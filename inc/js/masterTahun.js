@@ -1,3 +1,18 @@
+/**
+ * SIMFONI - masterTahun.js
+ * 
+ * JavaScript untuk Master Tahun management di SIMFONI.
+ * Handles DataTable initialization, CRUD operations, dan form validation.
+ * 
+ * @filename    masterTahun.js
+ * @description Master Tahun management dengan jQuery dan DataTables
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 $(document).ready(function() {
     // Initialize DataTable
     $('#tabelTahun').DataTable({

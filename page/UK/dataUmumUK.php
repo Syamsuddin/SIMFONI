@@ -1,11 +1,16 @@
 <?php
 /**
- * Filename   : dataUmumUK.php
- * Deskripsi  : Data Umum UK untuk PJ_UK - tanpa dropdown OPD
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-08-09
- * Versi      : 1.0.0
- * Path       : /page/UK/dataUmumUK.php
+ * SIMFONI - dataUmumUK.php
+ * 
+ * Unit Kearsipan module - dataUmumUK.
+ * 
+ * @filename    dataUmumUK.php
+ * @description Unit Kearsipan module - dataUmumUK
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // File ini di-include dari dataUmum.php

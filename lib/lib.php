@@ -1,11 +1,18 @@
 <?php
-/* ------------------------------------------------------------------
- * Filename   : lib.php
- * Description: A set of functions for the SIMFONI ARSIP application
- * Author     : Syams Ideris
- * Created    : 2025-07-12
- * Version    : 1.0.1
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - lib.php
+ * 
+ * Core library functions untuk aplikasi SIMFONI ARSIP.
+ * Berisi fungsi-fungsi utility, database operations, dan helper functions.
+ * 
+ * @filename    lib.php
+ * @description A set of functions for the SIMFONI ARSIP application
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
 require_once __DIR__ . '/config.php'; // Include database connection (harus $conn = PDO ...)
 

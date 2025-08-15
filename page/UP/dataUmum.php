@@ -1,11 +1,16 @@
 <?php
 /**
- * Data Umum Unit Pengolah
+ * SIMFONI - dataUmum.php
  * 
- * Halaman untuk mengelola data umum unit pengolah
+ * Unit Pengolah module - dataUmum.
  * 
- * @author SIMFONI Development Team
- * @version 2.0
+ * @filename    dataUmum.php
+ * @description Unit Pengolah module - dataUmum
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

@@ -1,7 +1,18 @@
 <?php
 /**
- * Context Switcher API for SIMFONI
- * Handles OPD context switching for auditors and admins
+ * SIMFONI - switch_context.php
+ * 
+ * Context Switcher API for SIMFONI.
+ * Handles context switching untuk tahun dan tahapan aktif.
+ * Handles OPD context switching for auditors and admins.
+ * 
+ * @filename    switch_context.php
+ * @description Context Switcher API untuk tahun dan tahapan management
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/config.php';

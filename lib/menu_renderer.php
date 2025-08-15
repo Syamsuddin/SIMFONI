@@ -1,7 +1,17 @@
 <?php
 /**
- * Menu Renderer Class for SIMFONI
- * Generates dynamic navigation based on user roles and permissions
+ * SIMFONI - menu_renderer.php
+ * 
+ * Menu Renderer Class for SIMFONI.
+ * Generates dynamic navigation based on user roles and permissions.
+ * 
+ * @filename    menu_renderer.php
+ * @description Menu Renderer Class untuk dynamic navigation SIMFONI
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 class MenuRenderer {

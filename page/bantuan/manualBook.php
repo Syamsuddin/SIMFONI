@@ -1,11 +1,17 @@
 <?php
-/* ------------------------------------------------------------------
- * Filename   : manualBook.php
- * Description: Manual Book / Panduan Penggunaan SIMFONI ARSIP
- * Author     : Syams Ideris  
- * Created    : 2025-08-03
- * Version    : 1.0.0
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - manualBook.php
+ * 
+ * Help dan dokumentasi module - manualBook.
+ * 
+ * @filename    manualBook.php
+ * @description Help dan dokumentasi module - manualBook
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
 // Include header with authentication check
 require_once __DIR__ . '/../header.php';

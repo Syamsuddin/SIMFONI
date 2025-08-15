@@ -1,11 +1,18 @@
 <?php
-  /* ------------------------------------------------------------------
-   * Filname: 404.php
-   * Description: Lost file entry point for the SIMFONI ARSIP application
-   * Author: Syams Ideris
-   * Created: 2025-07-12
-   * Version: 1.0.0
-   * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - 404.php
+ * 
+ * SIMFONI component - 404.
+ * 
+ * @filename    404.php
+ * @description SIMFONI component - 404
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 ?>
 <main class="d-flex align-items-center justify-content-center py-5 px-3">
     <section class="w-100" style="max-width: 600px;">

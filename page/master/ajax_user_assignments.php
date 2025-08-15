@@ -1,8 +1,16 @@
 <?php
 /**
- * AJAX Handler for User Assignment Management
- * File: ajax_user_assignments.php
- * Path: /page/master/ajax_user_assignments.php
+ * SIMFONI - ajax_user_assignments.php
+ * 
+ * Master data management - ajax_user_assignments.
+ * 
+ * @filename    ajax_user_assignments.php
+ * @description Master data management - ajax_user_assignments
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 if (session_status() == PHP_SESSION_NONE) {

@@ -1,11 +1,16 @@
 <?php
 /**
- * Filename   : dataUK.php
- * Deskripsi  : Input dan Edit Data Umum Unit Kearsipan
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-07-31
- * Versi      : 1.0.0
- * Path       : /page/UK/dataUK.php
+ * SIMFONI - dataUK.php
+ * 
+ * Unit Kearsipan module - dataUK.
+ * 
+ * @filename    dataUK.php
+ * @description Unit Kearsipan module - dataUK
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

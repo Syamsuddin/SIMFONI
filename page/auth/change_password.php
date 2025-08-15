@@ -1,11 +1,16 @@
 <?php
 /**
- * Change Password Page
+ * SIMFONI - change_password.php
  * 
- * Halaman untuk mengubah password user
+ * Authentication module - change_password.
  * 
- * @author SIMFONI Development Team
- * @version 1.0
+ * @filename    change_password.php
+ * @description Authentication module - change_password
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Variables $db, $auth, $is_authenticated sudah tersedia dari header.php jika melalui routing

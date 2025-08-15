@@ -1,10 +1,16 @@
 <?php
 /**
- * User Assignment Management
- * File: masterUserAssignment.php
- * Path: /page/master/masterUserAssignment.php
+ * SIMFONI - masterUserAssignment.php
  * 
- * Admin interface to manage user assignments to OPD/UK/UP using new assignment system
+ * Master data management - masterUserAssignment.
+ * 
+ * @filename    masterUserAssignment.php
+ * @description Master data management - masterUserAssignment
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 session_start();

@@ -1,9 +1,17 @@
 <?php
 /**
- * Footer for SIMFONI
+ * SIMFONI - footer.php
  * 
- * Author: Syams Ideris
- * Version: 1.0.0
+ * Footer component untuk aplikasi SIMFONI ARSIP.
+ * Contains closing HTML tags, JavaScript includes, dan footer content.
+ * 
+ * @filename    footer.php
+ * @description Footer component untuk SIMFONI application
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 ?>
         </div> <!-- Close container-fluid from header -->
@@ -16,7 +24,6 @@
                 </p>
             </div>
         </footer>
-        <br/>
     </div> <!-- Close wrapper -->
     
     <!-- JavaScript -->

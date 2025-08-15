@@ -1,391 +1,94 @@
 <?php
 /**
- * Filename   : RHAS.php
- * Deskripsi  : Risalah Hasil Audit Kearsipan Internal Sementara (RHAS) Unit Kearsipan
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-08-01
- * Versi      : 1.0.0
- * Path       : /page/UK/RHAS.php
+ * SIMFONI - RHAS.php
+ * 
+ * Unit Kearsipan module - RHAS.
+ * 
+ * @filename    RHAS.php
+ * @description Unit Kearsipan module - RHAS (Multi-Role Router)
+ * @author      Syams
+ * @created     August 12, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';
+require_once __DIR__ . '/../../lib/role_auth.php';
 
-// Ambil parameter
-$tahun_id = $_GET['tahun_id'] ?? $_SESSION['tahun_id'] ?? 2;
-$opd_id = $_GET['opd_id'] ?? $_SESSION['opd_id'] ?? 1;
-$user_id = $_SESSION['user_id'] ?? 6;
+// Use correct PDO variable from config.php
+$pdo = $db;
 
-$isSuccess = false;
-$errorMsg = '';
-$successMsg = '';
+/** @var PDO $pdo */
+// Pastikan koneksi database terinisialisasi sebagai PDO
+if (!($pdo instanceof PDO)) {
+    if (isset($db) && $db instanceof PDO) {
+        $pdo = $db;
+    } else {
+        throw new Exception('Database connection not initialized');
+    }
+}
 
-// Handler untuk submit RHAS - Sekarang hanya validasi dan konfirmasi
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    $action = $_POST['action'];
-    
-    if ($action === 'submit_rhas') {
-        try {
-            // Validasi: cek apakah evaluasi mandiri sudah diisi
-            $stmt = $conn->prepare("
-                SELECT COUNT(*) as total_dijawab 
-                FROM jawaban_evaluasi je
-                JOIN instrumen i ON je.instrumen_id = i.id
-                WHERE je.tahun_id = ? AND je.user_id = ? 
-                AND i.tipe = 'uk' AND i.aktif = 1 
-                AND je.skor_mandiri IS NOT NULL
-            ");
-            $stmt->execute([$tahun_id, $user_id]);
-            $validasi = $stmt->fetch(PDO::FETCH_ASSOC);
-            
-            if ($validasi['total_dijawab'] == 0) {
-                throw new Exception('RHAS tidak dapat dihasilkan karena evaluasi mandiri belum diisi.');
+// Inisialisasi sistem authentication
+$auth = new RoleBasedAuth($pdo);
+
+// Validasi authentication
+if (!$auth->isAuthenticated()) {
+    header('Location: /page/auth/login.php');
+    exit;
+}
+
+// Ambil context user dari session dengan error handling
+if (!isset($_SESSION['user_context'])) {
+    // Coba refresh user context
+    try {
+        if (isset($_SESSION['user_id'])) {
+            $userContext = $auth->getUserContext($_SESSION['user_id']);
+            if ($userContext) {
+                $_SESSION['user_context'] = $userContext;
+            } else {
+                throw new Exception('Gagal memuat context user.');
             }
-            
-            $isSuccess = true;
-            $successMsg = 'RHAS Unit Kearsipan berhasil dibuat dari ' . $validasi['total_dijawab'] . ' jawaban evaluasi mandiri. Silakan cetak atau export PDF.';
-            
-        } catch (Exception $e) {
-            $errorMsg = 'Error membuat RHAS: ' . $e->getMessage();
+        } else {
+            throw new Exception('Session tidak valid.');
+        }
+    } catch (Exception $e) {
+        // Jika ada error dengan database/view, gunakan fallback
+        error_log("Error getting user context: " . $e->getMessage());
+        
+        // Fallback: buat minimal context dari session
+        if (isset($_SESSION['user_id'])) {
+            $userContext = [
+                'user_id' => $_SESSION['user_id'],
+                'username' => $_SESSION['username'] ?? '',
+                'nama_lengkap' => $_SESSION['nama_lengkap'] ?? '',
+                'level_id' => $_SESSION['level_id'] ?? 3,
+                'tahun_id' => null,
+                'primary_role' => 'PJ_UK'
+            ];
+            $_SESSION['user_context'] = $userContext;
+        } else {
+            // Redirect ke login jika tidak bisa recovery
+            header('Location: /page/auth/login.php');
+            exit;
         }
     }
 }
 
-// Ambil data OPD dan tahun
-try {
-    $stmt = $conn->prepare("SELECT nama_opd FROM opd WHERE id = ?");
-    $stmt->execute([$opd_id]);
-    $opdData = $stmt->fetch(PDO::FETCH_ASSOC);
-    $namaOPD = $opdData ? $opdData['nama_opd'] : 'OPD Tidak Ditemukan';
-    
-    $stmt = $conn->prepare("SELECT nama_tahun FROM tahun WHERE id = ?");
-    $stmt->execute([$tahun_id]);
-    $tahunData = $stmt->fetch(PDO::FETCH_ASSOC);
-    $namaTahun = $tahunData ? $tahunData['nama_tahun'] : 'Tahun Tidak Ditemukan';
-    
-    $stmt = $conn->prepare("SELECT nama_lengkap FROM users WHERE id = ?");
-    $stmt->execute([$user_id]);
-    $userData = $stmt->fetch(PDO::FETCH_ASSOC);
-    $namaUser = $userData ? $userData['nama_lengkap'] : 'User Tidak Ditemukan';
-    
-} catch (Exception $e) {
-    $namaOPD = 'Error';
-    $namaTahun = 'Error';
-    $namaUser = 'Error';
+$userContext = $_SESSION['user_context'];
+
+// Tentukan role user - Admin/Auditor jika level_id = 1 atau 2
+$isAdmin = (isset($userContext['level_id']) && ($userContext['level_id'] == 1 || $userContext['level_id'] == 2)) || 
+           (isset($_SESSION['level_id']) && ($_SESSION['level_id'] == 1 || $_SESSION['level_id'] == 2));
+
+// ====================================================================
+// ROUTER LOGIC - INCLUDE FILE BERDASARKAN ROLE
+// ====================================================================
+
+if ($isAdmin) {
+    // Admin/Auditor: Route ke RHASAdmin.php
+    include __DIR__ . '/RHASAdmin.php';
+} else {
+    // PJ_UK: Route ke RHASUK.php  
+    include __DIR__ . '/RHASUK.php';
 }
-
-// Ambil data hasil evaluasi mandiri yang sudah diisi
-$hasilEvaluasi = [];
-try {
-    // Query mapping untuk RHAS:
-    // - i.pernyataan        -> Kolom "ASPEK/PERNYATAAN" 
-    // - pj.deskripsi        -> Kolom "KONDISI FAKTUAL"
-    // - je.skor_mandiri     -> Kolom "LEVEL" (untuk RHAS)
-    // - je.catatan_review_mandiri -> Kolom "CATATAN TIM PENGAWAS"
-    $sql = "
-        SELECT 
-            i.id,
-            i.kode,
-            i.aspek,
-            i.sub_aspek,  
-            i.pernyataan,
-            i.definisi,
-            je.skor_mandiri,
-            je.skor_review_mandiri,
-            je.catatan_review_mandiri,
-            pj.label,
-            pj.deskripsi,
-            pj.nilai,
-            je.updated_at as tanggal_jawab
-        FROM instrumen i 
-        LEFT JOIN jawaban_evaluasi je ON i.id = je.instrumen_id 
-            AND je.tahun_id = ? AND je.user_id = ?
-        LEFT JOIN pilihan_jawaban pj ON pj.instrumen_id = i.id 
-            AND pj.nilai = je.skor_mandiri
-        WHERE i.tahun_id = ? AND i.tipe = 'uk' AND i.aktif = 1
-        ORDER BY i.urutan ASC, i.kode ASC
-    ";
-    
-    $stmt = $conn->prepare($sql);
-    $stmt->execute([$tahun_id, $user_id, $tahun_id]);
-    $hasilEvaluasi = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-} catch (Exception $e) {
-    $errorMsg = 'Error mengambil data evaluasi: ' . $e->getMessage();
-}
-
-// Group hasil evaluasi berdasarkan aspek
-$grupHasil = [];
-foreach ($hasilEvaluasi as $hasil) {
-    $aspek = $hasil['aspek'] ?: 'Lainnya';
-    $subAspek = $hasil['sub_aspek'] ?: 'Umum';
-    $grupHasil[$aspek][$subAspek][] = $hasil;
-}
-
-// Hitung statistik
-$totalInstrumen = count($hasilEvaluasi);
-$sudahDijawab = 0;
-$totalSkor = 0;
-
-foreach ($hasilEvaluasi as $hasil) {
-    if ($hasil['skor_mandiri'] !== null) {
-        $sudahDijawab++;
-        $totalSkor += intval($hasil['skor_mandiri']);
-    }
-}
-
-$persentaseKelengkapan = $totalInstrumen > 0 ? ($sudahDijawab / $totalInstrumen) * 100 : 0;
-
-// Cek kelengkapan evaluasi mandiri untuk validasi
-// Tidak perlu tabel rhas_status karena RHAS hanya merangkum data
-$statusSubmitRHAS = false;
-foreach ($hasilEvaluasi as $hasil) {
-    if ($hasil['skor_mandiri'] !== null) {
-        $statusSubmitRHAS = true;
-        break;
-    }
-}
-?>
-
-<!-- Link to main CSS file -->
-<link rel="stylesheet" href="../../inc/css/simfoni.css">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
-<?php if ($errorMsg): ?>
-<div class="alert alert-danger alert-dismissible fade show" role="alert">
-    <?= htmlspecialchars($errorMsg) ?>
-    <button type="button" class="btn-close" data-bs-dismiss="alert" class="no-print"></button>
-</div>
-<?php endif; ?>
-
-<?php if ($isSuccess): ?>
-<div class="alert alert-success alert-dismissible fade show" role="alert">
-    <?= htmlspecialchars($successMsg) ?>
-    <button type="button" class="btn-close" data-bs-dismiss="alert" class="no-print"></button>
-</div>
-<?php endif; ?>
-
-<main class="py-4 px-4">
-    <section class="w-100" style="max-width: 1200px; margin: 0 auto;">
-        
-        <!-- Toolbar -->
-        <div class="d-flex justify-content-between align-items-center mb-4 no-print">
-            <div>
-                <h3 class="mb-1">
-                    <i class="material-icons align-middle text-primary">description</i> 
-                    Risalah Hasil Audit Kearsipan Internal Sementara (RHAS)
-                </h3>
-                <p class="text-muted mb-0">Laporan Sementara Hasil Evaluasi dari Data Evaluasi Mandiri</p>
-            </div>
-            <div class="btn-group">
-                <button class="btn btn-outline-primary" onclick="window.print()">
-                    <i class="material-icons align-middle">print</i> Cetak
-                </button>
-                <button class="btn btn-outline-success" onclick="exportPDF()">
-                    <i class="material-icons align-middle">picture_as_pdf</i> Export PDF
-                </button>
-            </div>
-        </div>
-
-        <!-- RHAS Document -->
-        <div class="rhas-container">
-            
-            <!-- Header Document -->
-            <div class="rhas-header">
-                <div class="rhas-title">RISALAH HASIL AUDIT KEARSIPAN INTERNAL SEMENTARA</div>
-                <div class="rhas-subtitle">(<?= strtoupper(htmlspecialchars($namaOPD)) ?>)</div>
-                <div class="rhas-subtitle">(NAMA PERANGKAT DAERAH)</div>
-                <div class="rhas-subtitle">(TAHUN AUDIT <?= htmlspecialchars($namaTahun) ?>)</div>
-            </div>
-
-            <!-- Statistik Ringkas -->
-            <div class="statistik-box uk">
-                <div class="row text-center">
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $totalInstrumen ?></div>
-                        <small>Total Instrumen</small>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $sudahDijawab ?></div>
-                        <small>Sudah Dijawab</small>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $totalSkor ?></div>
-                        <small>Total Skor</small>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= number_format($persentaseKelengkapan, 1) ?>%</div>
-                        <small>Kelengkapan</small>
-                    </div>
-                </div>
-                <?php if ($sudahDijawab > 0): ?>
-                <hr class="my-3" style="border-color: rgba(255,255,255,0.3);">
-                <div class="text-center">
-                    <small class="opacity-75">
-                        <i class="material-icons align-middle" style="font-size: 16px;">schedule</i>
-                        Data diambil dari Evaluasi Mandiri yang telah diisi
-                    </small>
-                </div>
-                <?php endif; ?>
-            </div>
-
-            <!-- Tabel Hasil Evaluasi -->
-            
-            <div class="table-responsive">
-                <table class="table table-bordered">
-                    <thead class="table-light">
-                        <tr>
-                            <th width="5%">NO</th>
-                            <!-- instrumen.pernyataan -->
-                            <th width="35%">ASPEK/PERNYATAAN</th>
-                            <!-- pilihan_jawaban.deskripsi -->
-                            <th width="25%">KONDISI FAKTUAL</th>
-                            <!-- jawaban_evaluasi.skor_mandiri (RHAS) / skor_final (LAKI) -->
-                            <th width="10%">LEVEL</th>
-                            <!-- jawaban_evaluasi.catatan_review_mandiri -->
-                            <th width="25%">CATATAN TIM PENGAWAS</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php 
-                        $no = 1;
-                        $aspekNo = 1;
-                        foreach ($grupHasil as $namaAspek => $subAspekList): 
-                        ?>
-                        <tr class="table-secondary">
-                            <td><strong><?= $aspekNo ?>.</strong></td>
-                            <td colspan="4"><strong><?= strtoupper(htmlspecialchars($namaAspek)) ?></strong></td>
-                        </tr>
-                        
-                        <?php 
-                        $subAspekNo = 1;
-                        foreach ($subAspekList as $namaSubAspek => $instrumenList): 
-                        ?>
-                        <tr class="table-info">
-                            <td><strong><?= $aspekNo ?>.<?= $subAspekNo ?>.</strong></td>
-                            <td colspan="4"><strong><?= strtoupper(htmlspecialchars($namaSubAspek)) ?></strong></td>
-                        </tr>
-                        
-                        <?php 
-                        $instrumenNo = 1;
-                        foreach ($instrumenList as $instrumen): 
-                        ?>
-                        <tr>
-                            <td><?= $instrumenNo ?>.</td>
-                            <td><?= htmlspecialchars($instrumen['pernyataan']) ?></td>
-                            <td>
-                                <?php if ($instrumen['deskripsi']): ?>
-                                    <?= htmlspecialchars($instrumen['deskripsi']) ?>
-                                <?php elseif ($instrumen['skor_mandiri'] !== null): ?>
-                                    <span class="text-success">Telah dijawab pada evaluasi mandiri</span>
-                                <?php else: ?>
-                                    <span class="text-muted">Belum dijawab</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center">
-                                <?php if ($instrumen['skor_mandiri'] !== null): ?>
-                                    <span class="level-badge level-<?= $instrumen['skor_mandiri'] ?>">
-                                        <?= $instrumen['skor_mandiri'] ?>
-                                    </span>
-                                <?php else: ?>
-                                    <span class="text-muted">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if ($instrumen['catatan_review_mandiri']): ?>
-                                    <?= htmlspecialchars($instrumen['catatan_review_mandiri']) ?>
-                                <?php else: ?>
-                                    <span class="text-muted">Belum ada catatan dari auditor</span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php 
-                        $instrumenNo++;
-                        endforeach; 
-                        $subAspekNo++;
-                        endforeach; 
-                        $aspekNo++;
-                        endforeach; 
-                        ?>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Tanda Tangan -->
-            <div class="row mt-5">
-                <div class="col-md-6">
-                    <div class="text-center">
-                        <p class="mb-1">Menyetujui,</p>
-                        <p class="mb-4 text-primary">(Kepala Unit Kearsipan)</p>
-                        <div style="height: 80px;"></div>
-                        <p class="mb-0 fw-bold text-decoration-underline">(Nama Kepala Unit Kearsipan)</p>
-                        <p class="mb-0 small text-muted">NIP. ________________________</p>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="text-center">
-                        <p class="mb-1">Jakarta, _______________</p>
-                        <p class="mb-4 text-primary">(Ketua Tim Pengawas Kearsipan)</p>
-                        <div style="height: 80px;"></div>
-                        <p class="mb-0 fw-bold text-decoration-underline">(Nama Ketua Tim Pengawas)</p>
-                        <p class="mb-0 small text-muted">NIP. ________________________</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Submit Section (Non-Print) -->
-                        <!-- Submit Section (Non-Print) -->
-            <div class="no-print mt-4 pt-4 border-top">
-                <div class="alert alert-success text-center">
-                    <i class="material-icons align-middle">check_circle</i>
-                    <strong>RHAS Unit Kearsipan</strong><br>
-                    Data diambil dari <?= $sudahDijawab ?> jawaban evaluasi mandiri dengan total skor <?= $totalSkor ?>.
-                    <br><small class="text-muted mt-2 d-block">
-                        <i class="material-icons align-middle" style="font-size: 14px;">info</i>
-                        RHAS dapat dicetak atau di-export PDF kapan saja. Tidak ada data yang disimpan secara terpisah.
-                    </small>
-                </div>
-                
-                <div class="text-center mt-3">
-                    <div class="btn-group">
-                        <button class="btn btn-primary" onclick="window.print()">
-                            <i class="material-icons align-middle">print</i> Cetak RHAS
-                        </button>
-                        <button class="btn btn-success" onclick="exportPDF()">
-                            <i class="material-icons align-middle">picture_as_pdf</i> Export PDF
-                        </button>
-                        <a href="evaluasiMandiri.php?tahun_id=<?= $tahun_id ?>" class="btn btn-outline-secondary">
-                            <i class="material-icons align-middle">edit</i> Edit Evaluasi Mandiri
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-</main>
-
-<script>
-function exportPDF() {
-    // Hide non-print elements
-    document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
-    
-    // Print to PDF
-    window.print();
-    
-    // Show non-print elements back
-    setTimeout(() => {
-        document.querySelectorAll('.no-print').forEach(el => el.style.display = '');
-    }, 1000);
-}
-
-// Auto-save catatan
-let autoSaveTimer;
-document.getElementById('catatan_rhas')?.addEventListener('input', function() {
-    clearTimeout(autoSaveTimer);
-    autoSaveTimer = setTimeout(() => {
-        // Implement auto-save functionality if needed
-        console.log('Auto-saving...');
-    }, 2000);
-});
-</script>

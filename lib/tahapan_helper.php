@@ -1,17 +1,16 @@
 <?php
 /**
- * Filename   : tahapan_helper.php
- * Description: Helper functions untuk mengelola tahapan evaluasi
- * Author     : Sistem Simfoni
- * Version    : 1.0.0
- * Created    : 2025-08-06
- * Path       : /lib/tahapan_helper.php
+ * SIMFONI - tahapan_helper.php
  * 
- * Features:
- * - Ambil tahapan berdasarkan berbagai kriteria
- * - Validasi akses tahapan berdasarkan role
- * - Generate workflow breadcrumb
- * - Check permission untuk setiap tahapan
+ * Helper functions untuk tahapan_helper.
+ * 
+ * @filename    tahapan_helper.php
+ * @description Helper functions untuk tahapan_helper
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/config.php';

@@ -1,4 +1,18 @@
 <?php
+/**
+ * SIMFONI - ajaxJadwal.php
+ * 
+ * Master data management - ajaxJadwal.
+ * 
+ * @filename    ajaxJadwal.php
+ * @description Master data management - ajaxJadwal
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 require_once __DIR__ . '/../../lib/config.php';
 
 function formatTanggal($tgl) {

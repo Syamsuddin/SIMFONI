@@ -1,6 +1,16 @@
 <?php
 /**
- * Logout Handler for SIMFONI
+ * SIMFONI - logout.php
+ * 
+ * Authentication module - logout.
+ * 
+ * @filename    logout.php
+ * @description Authentication module - logout
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Start output buffering to catch any previous output

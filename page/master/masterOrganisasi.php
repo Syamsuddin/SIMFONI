@@ -1,10 +1,16 @@
 <?php
 /**
- * Master Organisasi - SIMFONI (Refactored)
- * Halaman untuk menampilkan dan mengelola struktur OPD -> UK -> UP
+ * SIMFONI - masterOrganisasi.php
  * 
- * @author SIMFONI Development Team
- * @version 2.0 - Simplified Layout
+ * Master data management - masterOrganisasi.
+ * 
+ * @filename    masterOrganisasi.php
+ * @description Master data management - masterOrganisasi
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';
@@ -109,6 +115,19 @@ if (!$is_authenticated) {
     color: #0056b3;
 }
 
+.accordion-item {
+    margin-bottom: 8px !important;
+}
+
+.accordion-button {
+    padding: 12px 16px !important;
+    line-height: 1.2 !important;
+}
+
+.accordion-body {
+    padding: 15px !important;
+}
+
 @media (max-width: 768px) {
     .content-container {
         margin: 10px;
@@ -191,12 +210,13 @@ if (!$is_authenticated) {
             echo '<div class="alert alert-danger">Error: Database tidak terhubung</div>';
         } else {
             // Query untuk mengambil semua OPD
-            $sql_opd = "SELECT id, nama_opd, singkatan FROM opd ORDER BY nama_opd";
+            $sql_opd = "SELECT id, nama_opd, singkatan FROM opd ORDER BY id";
             $result_opd = $db->query($sql_opd);
             
             if ($result_opd && $result_opd->rowCount() > 0) {
                 $opd_index = 0;
                 while ($opd = $result_opd->fetch()) {
+                    $opd_index++; // Increment nomor urut
                     $opd_id = $opd['id'];
                     $nama_opd = htmlspecialchars($opd['nama_opd']);
                     $singkatan = htmlspecialchars($opd['singkatan']);
@@ -231,12 +251,13 @@ if (!$is_authenticated) {
                     $stmt_users->execute([$opd_id, $opd_id, $opd_id]);
                     $users_list = $stmt_users->fetchAll();
         ?>
-        <div class="accordion-item mb-3">
+        <div class="accordion-item mb-2">
             <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#<?= $accordion_id ?>" aria-expanded="false">
                     <div class="w-100">
                         <div class="d-flex justify-content-between align-items-center w-100 me-3">
                             <div>
+                                <span class="badge bg-secondary me-2"><?= $opd_index ?></span>
                                 <strong><?= $nama_opd ?></strong>
                                 <?php if ($singkatan): ?>
                                     <small class="text-muted ms-2">(<?= $singkatan ?>)</small>
@@ -412,7 +433,6 @@ if (!$is_authenticated) {
             </div>
         </div>
         <?php
-                    $opd_index++;
                 }
             } else {
         ?>

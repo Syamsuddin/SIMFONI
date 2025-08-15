@@ -1,8 +1,16 @@
 <?php
 /**
- * User Access Control Helper Functions (Updated for Existing Structure)
- * File: user_access_helper.php
- * Path: /lib/user_access_helper.php
+ * SIMFONI - user_access_helper_new.php
+ * 
+ * Helper functions untuk user_access_helper_new.
+ * 
+ * @filename    user_access_helper_new.php
+ * @description Helper functions untuk user_access_helper_new
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 /**

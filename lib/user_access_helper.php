@@ -1,10 +1,18 @@
 <?php
 /**
- * User Access Control Helper Functions (Level-Based) - UPDATED FOR NEW ASSIGNMENT SYSTEM
- * File: user_access_helper.php
- * Path: /lib/user_access_helper.php
+ * SIMFONI - user_access_helper.php
  * 
- * MIGRATION: Updated to use user_opd_assignments instead of user_unit_access
+ * User Access Control Helper Functions (Level-Based) - UPDATED FOR NEW ASSIGNMENT SYSTEM.
+ * Provides utility functions untuk user access control dan permission management.
+ * MIGRATION: Updated to use user_opd_assignments instead of user_unit_access.
+ * 
+ * @filename    user_access_helper.php
+ * @description User Access Control Helper Functions untuk SIMFONI
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 /**

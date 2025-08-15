@@ -1,11 +1,16 @@
 <?php
 /**
- * Filename   : dataUmumAdmin.php
- * Deskripsi  : Data Umum UK untuk Admin - dengan dropdown OPD
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-08-09
- * Versi      : 1.0.0
- * Path       : /page/UK/dataUmumAdmin.php
+ * SIMFONI - dataUmumAdmin.php
+ * 
+ * Unit Kearsipan module - dataUmumAdmin.
+ * 
+ * @filename    dataUmumAdmin.php
+ * @description Unit Kearsipan module - dataUmumAdmin
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // File ini di-include dari dataUmum.php
@@ -36,7 +41,7 @@ if (isset($_GET['opd_id']) && $_GET['opd_id'] !== '') {
     $opd_id = $_GET['opd_id'];
 } else {
     // Default ke OPD pertama jika tidak ada pilihan
-    $stmt = $pdo->prepare("SELECT id FROM opd ORDER BY nama_opd LIMIT 1");
+    $stmt = $pdo->prepare("SELECT id FROM opd ORDER BY id LIMIT 1");
     $stmt->execute();
     $firstOpd = $stmt->fetch(PDO::FETCH_ASSOC);
     $opd_id = $firstOpd ? $firstOpd['id'] : null;
@@ -274,7 +279,7 @@ $testAdminMode = isset($_GET['test_admin']) && $_GET['test_admin'] == '1';
             <select name="opd_id" id="opd_id" class="form-select" onchange="this.form.submit()">
                 <?php
                 try {
-                    $stmt = $pdo->prepare("SELECT id, nama_opd FROM opd ORDER BY nama_opd");
+                    $stmt = $pdo->prepare("SELECT id, nama_opd FROM opd ORDER BY id");
                     $stmt->execute();
                     $opdList = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     

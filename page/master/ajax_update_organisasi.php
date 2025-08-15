@@ -1,7 +1,16 @@
 <?php
 /**
- * AJAX Handler untuk Update Organisasi
- * Handle update Unit Kearsipan dan Unit Pengolah
+ * SIMFONI - ajax_update_organisasi.php
+ * 
+ * Master data management - ajax_update_organisasi.
+ * 
+ * @filename    ajax_update_organisasi.php
+ * @description Master data management - ajax_update_organisasi
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

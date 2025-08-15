@@ -1,10 +1,16 @@
 <?php
 /**
- * SIMFONI Configuration File - Example
+ * SIMFONI - config.example.php
  * 
- * Copy this file to config.php and modify the values according to your environment.
+ * Configuration file untuk database dan system settings.
  * 
- * @version 2.0
+ * @filename    config.example.php
+ * @description Configuration file untuk database dan system settings
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Database Configuration

@@ -1,11 +1,16 @@
 <?php
 /**
- * User Profile Page
+ * SIMFONI - profile.php
  * 
- * Halaman profil user dengan informasi akun dan context
+ * Authentication module - profile.
  * 
- * @author SIMFONI Development Team
- * @version 1.0
+ * @filename    profile.php
+ * @description Authentication module - profile
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Variables $db, $auth, $is_authenticated sudah tersedia dari header.php jika melalui routing

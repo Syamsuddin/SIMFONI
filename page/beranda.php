@@ -1,6 +1,16 @@
 <?php
 /**
- * Dashboard Beranda SIMFONI - Simplified Version
+ * SIMFONI - beranda.php
+ * 
+ * SIMFONI component - beranda.
+ * 
+ * @filename    beranda.php
+ * @description SIMFONI component - beranda
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Use auth instance from header.php (should always be available through routing)
@@ -13,85 +23,181 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
 ?>
 
 <style>
-    .dashboard-simfoni {
+    :root {
         --color-biru: #3491fa;
         --color-hijau: #30b99a;
         --color-kuning: #ffb94a;
         --color-merah: #fa6053;
+        --color-ungu: #764ba2;
         --color-bg: #f7fbff;
-        background: var(--color-bg);
-        padding: 20px 0;
-        min-height: calc(100vh - 200px);
+    }
+    .dashboard-simfoni {
+        background: linear-gradient(120deg, #f7fbff 60%, #e9f0fb 100%);
+        padding: 20px 20px 20px 20px;
+        margin-bottom: 0;
+    }
+    .simfoni-hero {
+        background: linear-gradient(120deg, #3491fa 0%, #764ba2 100%);
+        color: #fff;
+        border-radius: 24px;
+        box-shadow: 0 8px 32px #3491fa22;
+        padding: 48px 32px 32px 32px;
+        margin-bottom: 32px;
+        position: relative;
+        overflow: hidden;
+        animation: fadeInDown 1s;
+    }
+    .simfoni-hero .simfoni-hero-icon {
+        font-size: 5rem;
+        opacity: 0.15;
+        position: absolute;
+        right: 32px;
+        top: 24px;
+        pointer-events: none;
+    }
+    .simfoni-hero h1 {
+        font-weight: 800;
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        letter-spacing: 1px;
+    }
+    .simfoni-hero p {
+        font-size: 1.2rem;
+        margin-bottom: 0;
+        opacity: 0.95;
     }
     .simfoni-box {
-        border-radius: 14px;
+        border-radius: 18px;
         background: #fff;
-        box-shadow: 0 2px 8px #bdd6fa33;
-        margin-bottom: 20px;
-        padding: 20px;
+        box-shadow: 0 4px 16px #bdd6fa33;
+        margin-bottom: 24px;
+        padding: 28px 24px;
         min-height: 120px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         height: 100%;
+        transition: box-shadow 0.2s, transform 0.2s;
+        border: 1px solid #f0f4fa;
+    }
+    .simfoni-box:hover {
+        box-shadow: 0 8px 32px #3491fa22;
+        transform: translateY(-2px) scale(1.01);
     }
     .simfoni-box h6, .simfoni-box h5 { 
         color: #356dc5; 
         margin-bottom: 15px; 
-        font-weight: 700;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+    }
+    .simfoni-box .bi {
+        transition: transform 0.2s;
+    }
+    .simfoni-box:hover .bi {
+        transform: scale(1.15) rotate(-6deg);
     }
     .content-container {
-        margin: 20px;
-        padding: 15px;
-        min-height: calc(100vh - 200px);
+        margin: 0 auto;
+        padding: 0;
+        max-width: 1200px;
+        min-height: auto;
+    }
+    .simfoni-badge {
+        font-size: 1rem;
+        border-radius: 8px;
+        padding: 0.4em 1em;
+        font-weight: 600;
+        background: linear-gradient(90deg, #30b99a 0%, #3491fa 100%);
+        color: #fff;
+        box-shadow: 0 2px 8px #30b99a22;
+        margin-bottom: 1rem;
+        display: inline-block;
+    }
+    .simfoni-quickinfo {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-bottom: 32px;
+    }
+    .simfoni-quickinfo .info-card {
+        flex: 1 1 200px;
+        background: linear-gradient(120deg, #3491fa 0%, #30b99a 100%);
+        color: #fff;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px #3491fa22;
+        padding: 24px 18px;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: 600;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 0;
+        animation: fadeInUp 1s;
+    }
+    .simfoni-quickinfo .info-card .bi {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        opacity: 0.18;
+        position: absolute;
+        right: 18px;
+        bottom: 10px;
+        pointer-events: none;
     }
     @media (max-width: 768px) {
-        .content-container {
-            margin: 10px;
-            padding: 10px;
+        .dashboard-simfoni {
+            padding: 10px 10px 0 10px;
         }
+        .content-container {
+            margin: 0;
+            padding: 0;
+        }
+        .simfoni-quickinfo {
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: none; }
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: none; }
+    }
+    
+    /* Override untuk menghilangkan space kosong */
+    .container-fluid {
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+    }
+    
+    body {
+        margin-bottom: 0 !important;
     }
 </style>
 
-<div class="content-container">
-    <?php if (!$is_authenticated): ?>
-        <!-- Welcome Section for Non-Authenticated Users -->
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="alert alert-primary border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px;">
-                    <div class="text-center">
-                        <h2 class="mb-3">Selamat Datang di SIMFONI ARSIP</h2>
-                        <a href="/simfoni/page/auth/login.php" class="btn btn-light btn-lg">
-                            <i class="bi bi-box-arrow-in-right me-2"></i>
-                            Masuk ke Sistem
-                        </a>
-                    </div>
-                </div>
-            </div>
+<div class="dashboard-simfoni">
+    <div class="content-container">
+        <!-- Hero Section -->
+        <div class="simfoni-hero mb-4">
+            <div class="simfoni-hero-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+            <h1>Selamat Datang di <span style="color:#ffb94a;">SIMFONI ARSIP</span></h1>
+            <p>Sistem Informasi Monitoring & Evaluasi Kearsipan<br>Kabupaten Hulu Sungai Selatan</p>
         </div>
-
-        <!-- Public Information + Grafik & Tabel -->
-        <div class="row g-4 mb-5">
-            <div class="col-md-4">
-                <div class="simfoni-box text-center">
-                    <i class="bi bi-archive" style="font-size: 3rem; color: #3491fa; margin-bottom: 1rem;"></i>
-                    <h5>Monitoring Kearsipan</h5>
-                    <p class="text-muted">Sistem monitoring dan evaluasi untuk unit kearsipan dan unit pengolah di lingkungan Pemerintah Kabupaten HSS</p>
-                </div>
+        <?php if (!$is_authenticated): ?>
+        <!-- Quick Info Section (Public) -->
+        <div class="simfoni-quickinfo mb-4">
+            <div class="info-card">
+                <div><i class="bi bi-archive"></i></div>
+                Monitoring Kearsipan
             </div>
-            <div class="col-md-4">
-                <div class="simfoni-box text-center">
-                    <i class="bi bi-graph-up" style="font-size: 3rem; color: #30b99a; margin-bottom: 1rem;"></i>
-                    <h5>Evaluasi Mandiri</h5>
-                    <p class="text-muted">Platform evaluasi mandiri untuk peningkatan kualitas pengelolaan kearsipan secara berkelanjutan</p>
-                </div>
+            <div class="info-card" style="background: linear-gradient(120deg, #30b99a 0%, #ffb94a 100%);">
+                <div><i class="bi bi-graph-up"></i></div>
+                Evaluasi Mandiri
             </div>
-            <div class="col-md-4">
-                <div class="simfoni-box text-center">
-                    <i class="bi bi-clipboard-check" style="font-size: 3rem; color: #ffb94a; margin-bottom: 1rem;"></i>
-                    <h5>Audit & Laporan</h5>
-                    <p class="text-muted">Sistem audit dan pelaporan hasil evaluasi kearsipan untuk transparansi dan akuntabilitas</p>
-                </div>
+            <div class="info-card" style="background: linear-gradient(120deg, #ffb94a 0%, #fa6053 100%);">
+                <div><i class="bi bi-clipboard-check"></i></div>
+                Audit & Laporan
             </div>
         </div>
 
@@ -315,9 +421,9 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         <?php endif; ?>
         
         <!-- Quick Actions for Authenticated Users -->
-        <div class="row g-4">
+        <div class="row g-4 mb-0">
             <div class="col-12">
-                <div class="simfoni-box">
+                <div class="simfoni-box" style="margin-bottom: 0;">
                     <h6>Aksi Cepat</h6>
                     <div class="d-flex flex-wrap gap-3">
                         <a href="?page=plhppgnw" class="btn btn-outline-secondary">
@@ -334,6 +440,7 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
             </div>
         </div>
     <?php endif; ?>
+    </div>
 </div>
 
 <!-- Bootstrap Icons -->

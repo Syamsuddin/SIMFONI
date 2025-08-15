@@ -1,9 +1,16 @@
 <?php
 /**
- * AJAX Handler untuk Master Organisasi (UPDATED FOR NEW ASSIGNMENT SYSTEM)
- * Handle operasi untuk UK, UP, dan User dengan approach yang lebih clean
+ * SIMFONI - ajax_master_organisasi.php
  * 
- * MIGRATION: Updated to use user_opd_assignments instead of user_unit_access
+ * Master data management - ajax_master_organisasi.
+ * 
+ * @filename    ajax_master_organisasi.php
+ * @description Master data management - ajax_master_organisasi
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

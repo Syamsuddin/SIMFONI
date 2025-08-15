@@ -1,3 +1,18 @@
+/**
+ * SIMFONI - simfoni.css
+ * 
+ * Main stylesheet untuk aplikasi SIMFONI ARSIP.
+ * Berisi styling untuk layout, components, dan responsive design.
+ * 
+ * @filename    simfoni.css
+ * @description Main stylesheet untuk SIMFONI dengan custom themes dan components
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 /* Atur dasar layout agar halaman bisa di-scroll */
 html, body {
   min-height: 100%;

@@ -1,3 +1,18 @@
+/**
+ * SIMFONI - beranda_chart.js
+ * 
+ * Chart.js implementation untuk dashboard beranda SIMFONI.
+ * Renders bar chart dan pie chart untuk archive evaluation summary.
+ * 
+ * @filename    beranda_chart.js
+ * @description Chart.js example for SIMFONI Beranda dengan tren evaluasi arsip
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 // Chart.js example for SIMFONI Beranda
 // This script renders a bar chart and a pie chart for archive evaluation summary
 

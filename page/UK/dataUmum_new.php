@@ -1,15 +1,16 @@
 <?php
 /**
- * Filename   : dataUmum.php
- * Deskripsi  : Router untuk Data Umum Unit Kearsipan berdasarkan role user
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-07-31
- * Versi      : 3.0.0 (Router Architecture)
- * Path       : /page/UK/dataUmum.php
+ * SIMFONI - dataUmum_new.php
  * 
- * ARSITEKTUR ROUTER:
- * - Admin (level_id = 1): Route ke dataUmumAdmin.php
- * - PJ_UK (other levels): Route ke dataUmumUK.php
+ * Unit Kearsipan module - dataUmum_new.
+ * 
+ * @filename    dataUmum_new.php
+ * @description Unit Kearsipan module - dataUmum_new
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

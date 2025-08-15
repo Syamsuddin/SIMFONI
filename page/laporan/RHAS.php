@@ -1,11 +1,16 @@
 <?php
 /**
- * Filename   : LHAS.php
- * Deskripsi  : Laporan Konsolidasi LHAS (Laporan Sementara Hasil Evaluasi)
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-08-01
- * Versi      : 1.0.0
- * Path       : /page/laporan/LHAS.php
+ * SIMFONI - RHAS.php
+ * 
+ * Laporan dan reporting module - RHAS.
+ * 
+ * @filename    RHAS.php
+ * @description Laporan dan reporting module - RHAS
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

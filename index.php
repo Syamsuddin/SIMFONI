@@ -1,14 +1,21 @@
 <?php
 /**
- * SIMFONI Main Entry Point
+ * SIMFONI - index.php
  * 
- * Entry point utama aplikasi SIMFONI dengan routing berbasis database
+ * Main entry point untuk aplikasi SIMFONI dengan routing berbasis database.
+ * Menangani autentikasi, session management, dan routing ke halaman yang sesuai.
  * 
- * @author SIMFONI Development Team
- * @version 2.0
+ * @filename    index.php
+ * @description Entry point utama aplikasi SIMFONI dengan routing berbasis database
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 // Start output buffering so header() redirects from included pages work safely
+
 if (!headers_sent()) {
     ob_start();
 }

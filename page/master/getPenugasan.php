@@ -1,4 +1,18 @@
 <?php
+/**
+ * SIMFONI - getPenugasan.php
+ * 
+ * Master data management - getPenugasan.
+ * 
+ * @filename    getPenugasan.php
+ * @description Master data management - getPenugasan
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 require_once __DIR__ . '/../../lib/config.php';
 
 // Ambil parameter dari AJAX GET

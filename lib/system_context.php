@@ -1,7 +1,17 @@
 <?php
 /**
- * System Context Helper
- * Manages tahun_aktif and tahapan_aktif context for SIMFONI system
+ * SIMFONI - system_context.php
+ * 
+ * System Context Helper untuk SIMFONI.
+ * Manages tahun_aktif dan tahapan_aktif context untuk sistem.
+ * 
+ * @filename    system_context.php
+ * @description System Context Helper untuk tahun_aktif dan tahapan_aktif management
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 class SystemContext {

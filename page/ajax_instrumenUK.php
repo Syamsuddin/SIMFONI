@@ -1,4 +1,18 @@
 <?php
+/**
+ * SIMFONI - ajax_instrumenUK.php
+ * 
+ * AJAX endpoint untuk instrumenUK.
+ * 
+ * @filename    ajax_instrumenUK.php
+ * @description AJAX endpoint untuk instrumenUK
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
 // Versi: v0.1
 // Handler AJAX untuk tambah/edit/hapus instrumen UK
 

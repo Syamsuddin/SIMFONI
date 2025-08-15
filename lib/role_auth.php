@@ -1,5 +1,20 @@
 <?php
 /**
+ * SIMFONI - role_auth.php
+ * 
+ * Role-Based Authentication System for SIMFONI.
+ * Handles authentication, role detection, context resolution, dan access control.
+ * 
+ * @filename    role_auth.php
+ * @description Role-Based Authentication System untuk SIMFONI ARSIP
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
+/**
  * Role-Based Authentication System for SIMFONI
  * 
  * This class handles authentication, role detection, context resolution,

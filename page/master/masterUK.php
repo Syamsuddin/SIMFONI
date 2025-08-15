@@ -1,19 +1,17 @@
 <?php
-
-/* ------------------------------------------------------------------
- * Filename   : masterUK.php
- * Location   : /pages/master/
- * Modul      : Master Instrumen UK (Unit Kearsipan)
- * Akses      : Admin
- * Deskripsi  : 
- *   - Menampilkan dan mengelola daftar instrumen evaluasi untuk Unit Kearsipan (UK)
- *   - Mendukung CRUD instrumen dan pilihan jawaban (a–e) per tahun
- *   - Menggunakan filter tahun aktif
- *   - Tidak menggunakan AJAX (semua proses reload server-side)
- *   - Menyimpan data ke tabel: instrumen, pilihan_jawaban
- * Versi      : 1.0.0
- * Tanggal    : 2025-07-18
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - masterUK.php
+ * 
+ * Master data management - masterUK.
+ * 
+ * @filename    masterUK.php
+ * @description Master data management - masterUK
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
 require_once __DIR__ . '/../../lib/config.php';
 

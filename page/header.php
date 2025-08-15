@@ -1,11 +1,18 @@
 <?php
-  /* ------------------------------------------------------------------
-   * Filname    : header.php
-   * Description: Head section point for the SIMFONI ARSIP application
-   * Author     : Syams Ideris
-   * Created    : 2025-07-12
-   * Version    : 1.0.0
-   * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - header.php
+ * 
+ * Head section point untuk aplikasi SIMFONI ARSIP.
+ * Handles HTML head, navigation, authentication check, dan responsive layout.
+ * 
+ * @filename    header.php
+ * @description Head section point untuk SIMFONI ARSIP application
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.2
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
   require_once __DIR__ . '/../lib/lib.php';
   require_once __DIR__ . '/../lib/config.php'; // Include database connection
@@ -87,88 +94,7 @@
   </div>
 </nav>
 
-<!-- Dynamic Breadcrumb -->
-<?php
-/**
- * Generate dynamic breadcrumb based on current page
- */
-function generateBreadcrumb($db, $current_token = null) {
-    // Get current page token from URL parameter
-    if (!$current_token) {
-        $current_token = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
-        if (empty($current_token)) {
-            $current_token = 'w3z8rpqd'; // Default home token
-        }
-    }
-    
-    // Skip breadcrumb for certain pages
-    $skip_pages = ['amavcyil', 'wzpraoep']; // login, logout
-    if (in_array($current_token, $skip_pages)) {
-        return '';
-    }
-    
-    try {
-        // Get menu information for current page
-        $stmt = $db->prepare("
-            SELECT m.id, m.label, m.menu_token, m.parent_id, 
-                   p.label as parent_label, p.menu_token as parent_token,
-                   gp.label as grandparent_label, gp.menu_token as grandparent_token
-            FROM menus m
-            LEFT JOIN menus p ON m.parent_id = p.id
-            LEFT JOIN menus gp ON p.parent_id = gp.id
-            WHERE m.menu_token = ?
-        ");
-        $stmt->execute([$current_token]);
-        $menu = $stmt->fetch();
-        
-        if (!$menu) {
-            return ''; // No breadcrumb if menu not found
-        }
-        
-        $breadcrumb = '<div class="container-fluid bg-light py-2 border-bottom">';
-        $breadcrumb .= '<nav aria-label="breadcrumb">';
-        $breadcrumb .= '<ol class="breadcrumb mb-0">';
-        
-        // Always start with home
-        $breadcrumb .= '<li class="breadcrumb-item">';
-        $breadcrumb .= '<a href="?page=w3z8rpqd" class="text-decoration-none">';
-        $breadcrumb .= '<i class="bi bi-house-fill me-1"></i>Beranda</a></li>';
-        
-        // Add grandparent if exists
-        if ($menu['grandparent_label'] && $menu['grandparent_token']) {
-            $breadcrumb .= '<li class="breadcrumb-item">';
-            $breadcrumb .= '<a href="?page=' . htmlspecialchars($menu['grandparent_token']) . '" class="text-decoration-none">';
-            $breadcrumb .= htmlspecialchars($menu['grandparent_label']) . '</a></li>';
-        }
-        
-        // Add parent if exists and not same as current
-        if ($menu['parent_label'] && $menu['parent_token'] && $menu['parent_token'] !== $current_token) {
-            $breadcrumb .= '<li class="breadcrumb-item">';
-            $breadcrumb .= '<a href="?page=' . htmlspecialchars($menu['parent_token']) . '" class="text-decoration-none">';
-            $breadcrumb .= htmlspecialchars($menu['parent_label']) . '</a></li>';
-        }
-        
-        // Add current page (active)
-        $breadcrumb .= '<li class="breadcrumb-item active" aria-current="page">';
-        $breadcrumb .= htmlspecialchars($menu['label']) . '</li>';
-        
-        $breadcrumb .= '</ol>';
-        $breadcrumb .= '</nav>';
-        $breadcrumb .= '</div>';
-        
-        return $breadcrumb;
-        
-    } catch (Exception $e) {
-        error_log("Breadcrumb generation error: " . $e->getMessage());
-        return '';
-    }
-}
 
-// Display breadcrumb if database is available
-if ($db !== null && $is_authenticated) {
-    echo generateBreadcrumb($db);
-}
-?>
     </header>
     <!-- END HEADER -->
 

@@ -1,11 +1,16 @@
 <?php
 /**
- * Filename   : RHAS.php
- * Deskripsi  : Risalah Hasil Audit Kearsipan Internal Sementara (RHAS) Unit Pengolah
- * Dibuat oleh: Diskominfo HSS
- * Dibuat pada: 2025-08-01
- * Versi      : 1.0.0
- * Path       : /page/UP/RHAS.php
+ * SIMFONI - RHAS.php
+ * 
+ * Unit Pengolah module - RHAS.
+ * 
+ * @filename    RHAS.php
+ * @description Unit Pengolah module - RHAS
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';

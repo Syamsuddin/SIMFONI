@@ -1,11 +1,17 @@
 <?php
-/* ------------------------------------------------------------------
- * Filename: masterOPD.php
- * Description: Modul master data OPD untuk aplikasi SIMFONI ARSIP
- * Author: (adaptasi pola Syams Ideris)
- * Created: 2025-07-14
- * Version: 1.0.0
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - masterOPD.php
+ * 
+ * Master data management - masterOPD.
+ * 
+ * @filename    masterOPD.php
+ * @description Master data management - masterOPD
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
 // Pastikan sudah include config & koneksi
 require_once __DIR__ . '/../../lib/config.php';

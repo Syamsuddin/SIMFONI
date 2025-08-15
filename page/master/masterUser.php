@@ -1,11 +1,17 @@
 <?php
-/* ------------------------------------------------------------------
- * Filename: masterUser .php
- * Description: User management for the SIMFONI ARSIP application
- * Author: Syams Ideris
- * Created: 2025-07-12
- * Version: 1.0.0
- * ------------------------------------------------------------------ */
+/**
+ * SIMFONI - masterUser.php
+ * 
+ * Master data management - masterUser.
+ * 
+ * @filename    masterUser.php
+ * @description Master data management - masterUser
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
 
 // Menggunakan __DIR__ untuk memastikan path selalu benar
 require_once __DIR__ . '/../../lib/config.php';
@@ -125,6 +131,63 @@ $result = $conn->query("
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
+<style>
+/* Filter Section Styling */
+.filter-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-left: 4px solid #0d6efd;
+}
+
+.input-group .form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+#filterInfo {
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Table responsive improvements */
+@media (max-width: 768px) {
+    .col-md-6 {
+        margin-bottom: 10px;
+    }
+    
+    .d-flex.gap-2 {
+        flex-wrap: wrap;
+    }
+    
+    .input-group {
+        max-width: 100% !important;
+    }
+}
+
+/* Status badges styling */
+.badge {
+    font-size: 0.75em;
+}
+
+/* Button hover effects */
+.btn-sm:hover {
+    transform: translateY(-1px);
+    transition: all 0.2s ease;
+}
+</style>
+
 <main class="d-flex align-items-center justify-content-center py-2 px-4">
     <section class="w-100" style="max-width: 1200px;">
         <div class="bg-white p-5">
@@ -144,7 +207,102 @@ $result = $conn->query("
             <?php endif; ?>
             
             <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar User</h2>
-            <button class="btn btn-primary mb-3 btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addUser">Tambah</button>
+            
+            <!-- Statistics Section -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="alert alert-light border">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <i class="bi bi-people-fill text-primary"></i>
+                                <strong class="d-block">Total User</strong>
+                                <span class="badge bg-primary"><?php 
+                                    $total_users = $conn->query("SELECT COUNT(*) FROM users")->fetchColumn();
+                                    echo $total_users;
+                                ?></span>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                <strong class="d-block">User Aktif</strong>
+                                <span class="badge bg-success"><?php 
+                                    $active_users = $conn->query("SELECT COUNT(*) FROM users WHERE status = 'aktif'")->fetchColumn();
+                                    echo $active_users;
+                                ?></span>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-x-circle-fill text-danger"></i>
+                                <strong class="d-block">User Nonaktif</strong>
+                                <span class="badge bg-danger"><?php 
+                                    $inactive_users = $conn->query("SELECT COUNT(*) FROM users WHERE status = 'nonaktif'")->fetchColumn();
+                                    echo $inactive_users;
+                                ?></span>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-diagram-3-fill text-info"></i>
+                                <strong class="d-block">Total Level</strong>
+                                <span class="badge bg-info"><?php echo count($levels); ?></span>
+                            </div>
+                        </div>
+                        
+                        <!-- Level Breakdown -->
+                        <hr class="my-2">
+                        <div class="row">
+                            <div class="col-12">
+                                <small class="text-muted d-block mb-2"><strong>Breakdown by Level:</strong></small>
+                                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                                    <?php
+                                    // Get level statistics
+                                    $level_stats = $conn->query("
+                                        SELECT l.nama_level, COUNT(u.id) as user_count 
+                                        FROM levels l 
+                                        LEFT JOIN users u ON l.id = u.level_id 
+                                        GROUP BY l.id, l.nama_level 
+                                        ORDER BY user_count DESC, l.nama_level
+                                    ")->fetchAll(PDO::FETCH_ASSOC);
+                                    
+                                    $colors = ['primary', 'success', 'warning', 'info', 'secondary'];
+                                    foreach ($level_stats as $index => $stat):
+                                        $color = $colors[$index % count($colors)];
+                                    ?>
+                                        <span class="badge bg-<?= $color ?> me-1">
+                                            <?= htmlspecialchars($stat['nama_level']) ?>: <?= $stat['user_count'] ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Filter Section -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addUser">
+                        <i class="bi bi-plus-circle me-1"></i>Tambah User
+                    </button>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <div class="input-group" style="max-width: 300px;">
+                            <span class="input-group-text">
+                                <i class="bi bi-funnel"></i>
+                            </span>
+                            <select class="form-select" id="levelFilter" onchange="filterByLevel()">
+                                <option value="">Semua Level</option>
+                                <?php foreach ($levels as $level): ?>
+                                    <option value="<?php echo htmlspecialchars($level['nama_level']); ?>">
+                                        <?php echo htmlspecialchars($level['nama_level']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()" title="Reset Filter">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
             <table id="userTable" class="table table-striped table-bordered">
                 <thead>
                     <tr>
@@ -352,5 +510,82 @@ function showUserAssignments(userId, userName) {
     // TODO: Implement modal popup with assignment details
     // Can fetch data via AJAX and display in modal
     console.log('Show assignments for user ID:', userId, 'Name:', userName);
+}
+
+// Function to filter table by level
+function filterByLevel() {
+    const selectedLevel = document.getElementById('levelFilter').value.toLowerCase();
+    const table = document.getElementById('userTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    let visibleCount = 0;
+    
+    for (let i = 0; i < rows.length; i++) {
+        const levelCell = rows[i].getElementsByTagName('td')[3]; // Level column (index 3)
+        
+        if (levelCell) {
+            const levelText = levelCell.textContent.toLowerCase().trim();
+            
+            if (selectedLevel === '' || levelText.includes(selectedLevel)) {
+                rows[i].style.display = '';
+                visibleCount++;
+                // Update row number
+                const noCell = rows[i].getElementsByTagName('td')[0];
+                if (noCell) {
+                    noCell.textContent = visibleCount;
+                }
+            } else {
+                rows[i].style.display = 'none';
+            }
+        }
+    }
+    
+    // Show info about filtered results
+    updateFilterInfo(visibleCount, rows.length);
+}
+
+// Function to reset filter
+function resetFilter() {
+    document.getElementById('levelFilter').value = '';
+    const table = document.getElementById('userTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let i = 0; i < rows.length; i++) {
+        rows[i].style.display = '';
+        // Reset row numbers
+        const noCell = rows[i].getElementsByTagName('td')[0];
+        if (noCell) {
+            noCell.textContent = i + 1;
+        }
+    }
+    
+    // Remove filter info
+    removeFilterInfo();
+}
+
+// Function to update filter info
+function updateFilterInfo(visibleCount, totalCount) {
+    // Remove existing filter info
+    removeFilterInfo();
+    
+    if (visibleCount < totalCount) {
+        const table = document.getElementById('userTable');
+        const filterInfo = document.createElement('div');
+        filterInfo.id = 'filterInfo';
+        filterInfo.className = 'alert alert-info mt-2 mb-0';
+        filterInfo.innerHTML = `
+            <i class="bi bi-info-circle me-2"></i>
+            Menampilkan <strong>${visibleCount}</strong> dari <strong>${totalCount}</strong> user
+            <button type="button" class="btn-close float-end" onclick="resetFilter()" aria-label="Reset Filter"></button>
+        `;
+        table.parentNode.insertBefore(filterInfo, table.nextSibling);
+    }
+}
+
+// Function to remove filter info
+function removeFilterInfo() {
+    const existingInfo = document.getElementById('filterInfo');
+    if (existingInfo) {
+        existingInfo.remove();
+    }
 }
 </script>

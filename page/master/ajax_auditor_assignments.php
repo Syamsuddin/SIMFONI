@@ -1,9 +1,16 @@
 <?php
 /**
- * AJAX endpoint untuk mengambil data penugasan auditor
+ * SIMFONI - ajax_auditor_assignments.php
  * 
- * @author SIMFONI Development Team
- * @version 1.0
+ * Master data management - ajax_auditor_assignments.
+ * 
+ * @filename    ajax_auditor_assignments.php
+ * @description Master data management - ajax_auditor_assignments
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 header('Content-Type: application/json');

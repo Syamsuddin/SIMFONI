@@ -1,6 +1,16 @@
 <?php
 /**
- * Pengaturan SIMFONI - Personal Settings & Quick Links
+ * SIMFONI - pengaturan.php
+ * 
+ * Master data management - pengaturan.
+ * 
+ * @filename    pengaturan.php
+ * @description Master data management - pengaturan
+ * @author      Syams
+ * @created     August 11, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
 require_once __DIR__ . '/../../lib/config.php';
@@ -23,6 +33,31 @@ if (!$is_authenticated) {
     exit;
 }
 
+// Get levels data for dropdown
+$levels = [];
+if ($db) {
+    try {
+        $levels_result = $db->query("SELECT id, nama_level FROM levels ORDER BY nama_level");
+        $levels = $levels_result->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Handle error silently, levels will remain empty array
+    }
+}
+
+// Ensure user_context has level_id if not already present
+if ($user_context && $db && !isset($user_context['level_id'])) {
+    try {
+        $user_stmt = $db->prepare("SELECT level_id FROM users WHERE id = ?");
+        $user_stmt->execute([$user_context['user_id']]);
+        $user_data = $user_stmt->fetch();
+        if ($user_data) {
+            $user_context['level_id'] = $user_data['level_id'];
+        }
+    } catch (PDOException $e) {
+        // Handle error silently
+    }
+}
+
 // Handle form submissions
 $message = '';
 $message_type = '';
@@ -31,18 +66,41 @@ if ($_POST) {
     if (isset($_POST['update_profile']) && $db && isset($user_context['user_id'])) {
         // Update profile logic
         $nama_lengkap = trim($_POST['nama_lengkap']);
+        $level_id = intval($_POST['level_id'] ?? 0);
         
-        if (!empty($nama_lengkap)) {
-            $stmt = $db->prepare("UPDATE users SET nama_lengkap = ? WHERE id = ?");
-            if ($stmt->execute([$nama_lengkap, $user_context['user_id']])) {
-                $message = 'Profil berhasil diperbarui!';
-                $message_type = 'success';
-                // Refresh user context
-                $user_context['nama_lengkap'] = $nama_lengkap;
+        if (!empty($nama_lengkap) && $level_id > 0) {
+            // Check if level exists
+            $check_level = $db->prepare("SELECT id FROM levels WHERE id = ?");
+            $check_level->execute([$level_id]);
+            
+            if ($check_level->fetchColumn()) {
+                $stmt = $db->prepare("UPDATE users SET nama_lengkap = ?, level_id = ? WHERE id = ?");
+                if ($stmt->execute([$nama_lengkap, $level_id, $user_context['user_id']])) {
+                    $message = 'Profil berhasil diperbarui!';
+                    $message_type = 'success';
+                    // Refresh user context - get updated level name
+                    $user_stmt = $db->prepare("SELECT l.nama_level FROM users u 
+                                               JOIN levels l ON u.level_id = l.id 
+                                               WHERE u.id = ?");
+                    $user_stmt->execute([$user_context['user_id']]);
+                    $updated_user = $user_stmt->fetch();
+                    if ($updated_user) {
+                        $user_context['nama_lengkap'] = $nama_lengkap;
+                        $user_context['role'] = $updated_user['nama_level'];
+                        $user_context['role_display'] = $updated_user['nama_level'];
+                        $user_context['level_id'] = $level_id;
+                    }
+                } else {
+                    $message = 'Gagal memperbarui profil!';
+                    $message_type = 'danger';
+                }
             } else {
-                $message = 'Gagal memperbarui profil!';
+                $message = 'Level yang dipilih tidak valid!';
                 $message_type = 'danger';
             }
+        } else {
+            $message = 'Semua field wajib diisi dengan benar!';
+            $message_type = 'danger';
         }
     }
     
@@ -444,9 +502,23 @@ include_once __DIR__ . '/../header.php';
                     </div>
                     
                     <div class="mb-3">
-                        <label for="role" class="form-label">Role</label>
-                        <input type="text" class="form-control" id="role" value="<?= htmlspecialchars($user_context['role_display'] ?? $user_context['role']) ?>" readonly>
-                        <div class="form-text">Role ditentukan oleh administrator</div>
+                        <label for="level_id" class="form-label">Role</label>
+                        <select class="form-select" id="level_id" name="level_id" required>
+                            <option value="">Pilih Role...</option>
+                            <?php foreach ($levels as $level): ?>
+                                <option value="<?= $level['id'] ?>" 
+                                        <?= (isset($user_context['level_id']) && $user_context['level_id'] == $level['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($level['nama_level']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Pilih role sesuai dengan tanggung jawab Anda. 
+                            <?php if (strtolower($user_context['role']) !== 'admin'): ?>
+                                <strong>Perhatian:</strong> Mengubah role akan mempengaruhi akses menu Anda.
+                            <?php endif; ?>
+                        </div>
                     </div>
                     
                     <button type="submit" name="update_profile" class="btn btn-primary">
@@ -1104,10 +1176,12 @@ include_once __DIR__ . '/../header.php';
 </div>
 
 <script>
-// Password validation only
+// Password validation and role change warning
 document.addEventListener('DOMContentLoaded', function() {
     const newPassword = document.getElementById('new_password');
     const confirmPassword = document.getElementById('confirm_password');
+    const roleSelect = document.getElementById('level_id');
+    const originalRole = roleSelect ? roleSelect.value : '';
     
     function validatePassword() {
         if (newPassword && confirmPassword) {
@@ -1119,9 +1193,40 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
+    // Role change warning
+    function checkRoleChange() {
+        if (roleSelect && roleSelect.value !== originalRole) {
+            if (!confirm('Mengubah role akan mempengaruhi akses sistem Anda. Apakah Anda yakin ingin melanjutkan?')) {
+                roleSelect.value = originalRole;
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    // Form submission validation
+    document.getElementById('updateProfileForm').addEventListener('submit', function(e) {
+        if (!checkRoleChange()) {
+            e.preventDefault();
+            return false;
+        }
+    });
+    
     if (newPassword && confirmPassword) {
         newPassword.addEventListener('change', validatePassword);
         confirmPassword.addEventListener('keyup', validatePassword);
+    }
+    
+    if (roleSelect) {
+        roleSelect.addEventListener('change', function() {
+            if (this.value !== originalRole) {
+                this.style.borderColor = '#ffc107';
+                this.style.backgroundColor = '#fff3cd';
+            } else {
+                this.style.borderColor = '';
+                this.style.backgroundColor = '';
+            }
+        });
     }
 });
 
