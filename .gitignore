@@ -1,28 +1,49 @@
-# SIMFONI - Git Ignore File
+# SIMFONI - Git Ignore Configuration
+# Version: 2.2
 
-# Configuration files with sensitive data
-/lib/config.php
-config.php
-*.config.php
+# === SECURITY & CREDENTIALS ===
+# lib/config.php
+# lib/config.dev.php
+.env
+.env.local
+.env.production
 
-# Log files
-/logs/*.log
+# === DATABASE FILES ===
+# db/*.sql
+# db/migrations/*.sql
+*.dump
+*.backup.sql
+
+# === BACKUP FILES ===
+*.backup.*
+*.bak
+*~
+
+# === LOG FILES ===
 logs/
 *.log
+error.log
+access.log
 
-# Database files
-*.sql.backup
-*.db
-*.sqlite
+# === UPLOAD FILES ===
+uploads/
+files/
+attachments/
 
-# IDE and Editor files
+# === TEMPORARY FILES ===
+tmp/
+temp/
+cache/
+.cache/
+
+# === IDE & EDITOR FILES ===
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# OS generated files
+# === OS FILES ===
 .DS_Store
 .DS_Store?
 ._*
@@ -31,23 +52,31 @@ logs/
 ehthumbs.db
 Thumbs.db
 
-# Upload directories (may contain sensitive files)
-/uploads/*
-!uploads/.gitkeep
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-
-# Node modules (if any)
-node_modules/
-
-# Composer vendor (if any)
+# === COMPOSER/VENDOR ===
 vendor/
+composer.lock
 
-# Cache files
-cache/
+# === NODE MODULES ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# === RUNTIME FILES ===
+*.pid
+*.seed
+*.pid.lock
+
+# === ARCHIVE FILES ===
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# === SASS/SCSS COMPILED ===
+*.css.map
+*.sass.map
+*.scss.map
 *.cache
 
 # Session files
