@@ -87,16 +87,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $db && $user_id) {
         // Update password
         $stmt = $db->prepare("
             UPDATE users 
-            SET password = ?, password_hash = ?, updated_at = NOW() 
+            SET password_hash = ?, updated_at = NOW() 
             WHERE id = ?
         ");
-        $stmt->execute([$new_password_hash, $new_password_hash, $user_id]);
+        $stmt->execute([$new_password_hash, $user_id]);
         
         // Log password change
-        $auth->logSecurityEvent($user_id, 'password_change', [
-            'changed_by' => $user_context['username'],
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-        ]);
+        if (method_exists($auth, 'logSecurityEvent')) {
+            try {
+                $auth->logSecurityEvent($user_id, 'password_change', [
+                    'changed_by' => $user_context['username'],
+                    'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
+                ]);
+            } catch (Exception $log_error) {
+                // Log the error but don't break the password change process
+                error_log("Security event logging failed: " . $log_error->getMessage());
+            }
+        }
         
         $success_message = 'Password berhasil diubah.';
         
@@ -107,11 +114,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $db && $user_id) {
         $error_message = $e->getMessage();
         
         // Log failed password change attempt
-        $auth->logSecurityEvent($user_id, 'password_change_failed', [
-            'reason' => $e->getMessage(),
-            'attempted_by' => $user_context['username'],
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-        ]);
+        if (method_exists($auth, 'logSecurityEvent')) {
+            try {
+                $auth->logSecurityEvent($user_id, 'password_change_failed', [
+                    'reason' => $e->getMessage(),
+                    'attempted_by' => $user_context['username'],
+                    'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
+                ]);
+            } catch (Exception $log_error) {
+                // Log the error but don't break the error handling process
+                error_log("Security event logging failed: " . $log_error->getMessage());
+            }
+        }
     }
 }
 
@@ -165,15 +179,97 @@ $page_title = "Ubah Password";
 .strength-fair { background-color: #ffc107; width: 50%; }
 .strength-good { background-color: #17a2b8; width: 75%; }
 .strength-strong { background-color: #28a745; width: 100%; }
+
+/* Password input styling */
+.password-input-group {
+    position: relative;
+}
+.password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #6c757d;
+    cursor: pointer;
+    z-index: 10;
+    font-size: 1.2rem;
+    padding: 5px;
+    outline: none;
+}
+.password-toggle:hover {
+    color: #495057;
+}
+.password-toggle:focus {
+    outline: none;
+    color: #495057;
+}
+.form-floating input[type="password"],
+.form-floating input[type="text"] {
+    padding-right: 45px !important;
+}
+
+/* Fix for input visibility and interaction */
+.form-floating input {
+    background-color: #fff !important;
+    color: #212529 !important;
+    font-size: 1rem !important;
+    line-height: 1.5 !important;
+    padding: 1rem 45px 1rem 1rem !important; /* Override simfoni.css padding */
+    border: 1px solid #ced4da !important;
+    border-radius: 0.375rem !important;
+}
+.form-floating input:focus {
+    background-color: #fff !important;
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+    transform: none !important; /* Override transform from simfoni.css */
+}
+.form-floating input::placeholder {
+    color: transparent !important;
+}
+.form-floating label {
+    color: #6c757d !important;
+    left: 1rem !important; /* Override left positioning from simfoni.css */
+    padding: 0 !important;
+    background: none !important;
+}
+.form-floating input:focus + label,
+.form-floating input:not(:placeholder-shown) + label {
+    opacity: 0.65;
+    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+    top: 0px !important;
+    left: 1rem !important;
+    background: white !important;
+    padding: 0 0.25rem !important;
+}
+/* Remove input icon styles that conflict */
+.password-input-group .input-icon {
+    display: none !important;
+}
+
+/* Ensure input fields are interactive */
+.password-input-group input {
+    pointer-events: auto !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    user-select: text !important;
+}
+
+/* Remove any background images or overlays that might block input */
+.password-input-group input::-webkit-input-placeholder {
+    color: transparent !important;
+}
+.password-input-group input::-moz-placeholder {
+    color: transparent !important;
+}
+.password-input-group input:-ms-input-placeholder {
+    color: transparent !important;
+}
 </style>
 
-<!-- Breadcrumb -->
 <div class="container-fluid px-4 pt-4">
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="?page=w3z8rpqd">Beranda</a></li>
-            <li class="breadcrumb-item"><a href="?page=profilmnu">Profil</a></li>
-            <li class="breadcrumb-item active" aria-current="page"><?= $page_title ?></li>
     <div class="row justify-content-center">
         <div class="col-md-6">
             <div class="card shadow">
@@ -208,18 +304,20 @@ $page_title = "Ubah Password";
 
                         <!-- Change Password Form -->
                         <form method="POST" id="changePasswordForm">
-                            <div class="form-floating mb-3">
+                            <div class="form-floating mb-3 password-input-group">
                                 <input type="password" class="form-control" id="current_password" name="current_password" placeholder="Password saat ini" required>
-                                <label for="current_password">
-                                    <i class="material-icons me-2">lock_open</i>Password Saat Ini
-                                </label>
+                                <label for="current_password">Password Saat Ini</label>
+                                <button type="button" class="password-toggle" onclick="togglePassword('current_password')">
+                                    <i class="material-icons" id="current_password_icon">visibility</i>
+                                </button>
                             </div>
 
-                            <div class="form-floating mb-3">
+                            <div class="form-floating mb-3 password-input-group">
                                 <input type="password" class="form-control" id="new_password" name="new_password" placeholder="Password baru" required>
-                                <label for="new_password">
-                                    <i class="material-icons me-2">lock</i>Password Baru
-                                </label>
+                                <label for="new_password">Password Baru</label>
+                                <button type="button" class="password-toggle" onclick="togglePassword('new_password')">
+                                    <i class="material-icons" id="new_password_icon">visibility</i>
+                                </button>
                                 
                                 <!-- Password Strength Indicator -->
                                 <div class="password-strength">
@@ -228,11 +326,12 @@ $page_title = "Ubah Password";
                                 <small id="strengthText" class="form-text text-muted">Masukkan password baru</small>
                             </div>
 
-                            <div class="form-floating mb-3">
+                            <div class="form-floating mb-3 password-input-group">
                                 <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Konfirmasi password" required>
-                                <label for="confirm_password">
-                                    <i class="material-icons me-2">lock</i>Konfirmasi Password Baru
-                                </label>
+                                <label for="confirm_password">Konfirmasi Password Baru</label>
+                                <button type="button" class="password-toggle" onclick="togglePassword('confirm_password')">
+                                    <i class="material-icons" id="confirm_password_icon">visibility</i>
+                                </button>
                                 <div class="invalid-feedback" id="confirmFeedback"></div>
                             </div>
 
@@ -257,6 +356,7 @@ $page_title = "Ubah Password";
                                 </div>
                             </div>
 
+                            <div class="d-flex gap-2">
                                 <a href="?page=profilmnu" class="btn btn-secondary">
                                     <i class="material-icons me-2">arrow_back</i>
                                     Batal
@@ -295,6 +395,20 @@ $page_title = "Ubah Password";
 </div>
 
 <script>
+// Toggle password visibility
+function togglePassword(fieldId) {
+    const field = document.getElementById(fieldId);
+    const icon = document.getElementById(fieldId + '_icon');
+    
+    if (field.type === 'password') {
+        field.type = 'text';
+        icon.textContent = 'visibility_off';
+    } else {
+        field.type = 'password';
+        icon.textContent = 'visibility';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const newPassword = document.getElementById('new_password');
     const confirmPassword = document.getElementById('confirm_password');
@@ -416,6 +530,40 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Current password checker
     document.getElementById('current_password').addEventListener('input', validateForm);
+    
+    // Ensure all input fields are responsive
+    const passwordFields = ['current_password', 'new_password', 'confirm_password'];
+    passwordFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        
+        // Add multiple event listeners to ensure responsiveness
+        field.addEventListener('keydown', function(e) {
+            // Allow all key inputs
+            return true;
+        });
+        
+        field.addEventListener('keyup', function(e) {
+            // Update validation on keyup
+            if (fieldId === 'new_password') {
+                const result = checkPasswordStrength(this.value);
+                strengthBar.className = 'password-strength-bar ' + result.strengthClass;
+                strengthText.textContent = result.strengthText;
+            }
+            validateForm();
+        });
+        
+        field.addEventListener('paste', function(e) {
+            // Handle paste events
+            setTimeout(() => {
+                if (fieldId === 'new_password') {
+                    const result = checkPasswordStrength(this.value);
+                    strengthBar.className = 'password-strength-bar ' + result.strengthClass;
+                    strengthText.textContent = result.strengthText;
+                }
+                validateForm();
+            }, 10);
+        });
+    });
 
     // Form submission
     document.getElementById('changePasswordForm').addEventListener('submit', function(e) {

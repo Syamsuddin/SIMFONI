@@ -24,6 +24,15 @@ if (!$is_authenticated) {
 ?>
 
 <style>
+/* Master Header Styling */
+.master-auditor-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
 .content-container {
     margin: 20px;
     padding: 15px;
@@ -148,35 +157,36 @@ if (!$is_authenticated) {
 
 <div class="content-container">
     <!-- Header Section -->
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h3 class="mb-2">
-                <i class="bi bi-diagram-3-fill me-2"></i>
-                Master Organisasi Kearsipan
-            </h3>
-            <p class="text-muted mb-0">Kelola struktur OPD, Unit Kearsipan, Unit Pengolah, dan User</p>
-        </div>
-        <div class="text-end">
-            <span class="badge bg-info fs-6">
-                <i class="bi bi-building me-1"></i>
-                <?php
-                // Hitung total OPD
-                $total_opd = 0;
-                if ($db) {
-                    try {
-                        $count_sql = "SELECT COUNT(*) as total FROM opd";
-                        $count_result = $db->query($count_sql);
-                        if ($count_result) {
-                            $count_row = $count_result->fetch();
-                            $total_opd = $count_row['total'];
-                        }
-                    } catch (PDOException $e) {
+    <div class="master-auditor-header">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h3 class="mb-2">
+                    <i class="bi bi-diagram-3-fill me-2"></i>
+                    Master Organisasi Kearsipan
+                </h3>
+                <p class="mb-0">Kelola struktur OPD, Unit Kearsipan, Unit Pengolah, dan User dalam sistem SIMFONI</p>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                    Total: <?php
+                        // Hitung total OPD
                         $total_opd = 0;
-                    }
-                }
-                echo $total_opd . ' OPD';
-                ?>
-            </span>
+                        if ($db) {
+                            try {
+                                $count_sql = "SELECT COUNT(*) as total FROM opd";
+                                $count_result = $db->query($count_sql);
+                                if ($count_result) {
+                                    $count_row = $count_result->fetch();
+                                    $total_opd = $count_row['total'];
+                                }
+                            } catch (PDOException $e) {
+                                $total_opd = 0;
+                            }
+                        }
+                        echo $total_opd;
+                    ?> OPD
+                </div>
+            </div>
         </div>
     </div>
 

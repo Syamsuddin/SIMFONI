@@ -17,6 +17,16 @@
 $is_authenticated = isset($is_authenticated) ? $is_authenticated : false;
 $user_context = null;
 
+// Ensure database connection is available
+if (!isset($db)) {
+    require_once __DIR__ . '/../lib/config.php';
+}
+
+// Ensure session is started
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
 if ($is_authenticated && isset($auth) && $auth !== null) {
     $user_context = $auth->getCurrentUserContext();
 }
@@ -33,16 +43,16 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
     }
     .dashboard-simfoni {
         background: linear-gradient(120deg, #f7fbff 60%, #e9f0fb 100%);
-        padding: 20px 20px 20px 20px;
+        padding: 15px 15px 15px 15px;
         margin-bottom: 0;
     }
     .simfoni-hero {
         background: linear-gradient(120deg, #3491fa 0%, #764ba2 100%);
         color: #fff;
-        border-radius: 24px;
-        box-shadow: 0 8px 32px #3491fa22;
-        padding: 48px 32px 32px 32px;
-        margin-bottom: 32px;
+        border-radius: 18px;
+        box-shadow: 0 6px 24px #3491fa22;
+        padding: 28px 24px 20px 24px;
+        margin-bottom: 20px;
         position: relative;
         overflow: hidden;
         animation: fadeInDown 1s;
@@ -57,22 +67,24 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
     }
     .simfoni-hero h1 {
         font-weight: 800;
-        font-size: 2.5rem;
-        margin-bottom: 0.5rem;
+        font-size: 2.2rem;
+        margin-bottom: 0.3rem;
         letter-spacing: 1px;
+        line-height: 1.2;
     }
     .simfoni-hero p {
-        font-size: 1.2rem;
+        font-size: 1.1rem;
         margin-bottom: 0;
         opacity: 0.95;
+        line-height: 1.3;
     }
     .simfoni-box {
-        border-radius: 18px;
+        border-radius: 16px;
         background: #fff;
-        box-shadow: 0 4px 16px #bdd6fa33;
-        margin-bottom: 24px;
-        padding: 28px 24px;
-        min-height: 120px;
+        box-shadow: 0 3px 12px #bdd6fa33;
+        margin-bottom: 18px;
+        padding: 20px 18px;
+        min-height: 90px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -86,9 +98,10 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
     }
     .simfoni-box h6, .simfoni-box h5 { 
         color: #356dc5; 
-        margin-bottom: 15px; 
+        margin-bottom: 10px; 
         font-weight: 800;
         letter-spacing: 0.5px;
+        line-height: 1.3;
     }
     .simfoni-box .bi {
         transition: transform 0.2s;
@@ -103,31 +116,31 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         min-height: auto;
     }
     .simfoni-badge {
-        font-size: 1rem;
+        font-size: 0.9rem;
         border-radius: 8px;
-        padding: 0.4em 1em;
+        padding: 0.3em 0.8em;
         font-weight: 600;
         background: linear-gradient(90deg, #30b99a 0%, #3491fa 100%);
         color: #fff;
         box-shadow: 0 2px 8px #30b99a22;
-        margin-bottom: 1rem;
+        margin-bottom: 0.8rem;
         display: inline-block;
     }
     .simfoni-quickinfo {
         display: flex;
-        gap: 24px;
+        gap: 18px;
         flex-wrap: wrap;
-        margin-bottom: 32px;
+        margin-bottom: 24px;
     }
     .simfoni-quickinfo .info-card {
         flex: 1 1 200px;
         background: linear-gradient(120deg, #3491fa 0%, #30b99a 100%);
         color: #fff;
-        border-radius: 16px;
+        border-radius: 14px;
         box-shadow: 0 2px 8px #3491fa22;
-        padding: 24px 18px;
+        padding: 18px 14px;
         text-align: center;
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         font-weight: 600;
         position: relative;
         overflow: hidden;
@@ -135,17 +148,17 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         animation: fadeInUp 1s;
     }
     .simfoni-quickinfo .info-card .bi {
-        font-size: 2.5rem;
-        margin-bottom: 0.5rem;
+        font-size: 2.2rem;
+        margin-bottom: 0.4rem;
         opacity: 0.18;
         position: absolute;
-        right: 18px;
-        bottom: 10px;
+        right: 14px;
+        bottom: 8px;
         pointer-events: none;
     }
     @media (max-width: 768px) {
         .dashboard-simfoni {
-            padding: 10px 10px 0 10px;
+            padding: 8px 8px 0 8px;
         }
         .content-container {
             margin: 0;
@@ -153,7 +166,17 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         }
         .simfoni-quickinfo {
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .simfoni-box {
+            margin-bottom: 12px;
+            padding: 16px 14px;
+            min-height: 80px;
+        }
+        .simfoni-hero {
+            padding: 20px 16px 16px 16px;
+            margin-bottom: 16px;
         }
     }
     @keyframes fadeInDown {
@@ -202,11 +225,11 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         </div>
 
         <!-- Statistik Peringkat Tertinggi -->
-        <div class="row g-4 mb-5">
+        <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <div class="simfoni-box py-3" style="background: linear-gradient(135deg, #30b99a 0%, #3491fa 100%); color: #fff;">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="bi bi-trophy" style="font-size:2rem;"></i>
+                <div class="simfoni-box py-2" style="background: linear-gradient(135deg, #30b99a 0%, #3491fa 100%); color: #fff;">
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="bi bi-trophy" style="font-size:1.8rem;"></i>
                         <span class="fw-bold ms-2">Peringkat Tertinggi UK</span>
                     </div>
                     <div class="table-responsive">
@@ -230,9 +253,9 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="simfoni-box py-3" style="background: linear-gradient(135deg, #ffb94a 0%, #fa6053 100%); color: #fff;">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="bi bi-trophy" style="font-size:2rem;"></i>
+                <div class="simfoni-box py-2" style="background: linear-gradient(135deg, #ffb94a 0%, #fa6053 100%); color: #fff;">
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="bi bi-trophy" style="font-size:1.8rem;"></i>
                         <span class="fw-bold ms-2">Peringkat Tertinggi UP</span>
                     </div>
                     <div class="table-responsive">
@@ -256,9 +279,9 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="simfoni-box py-3" style="background: linear-gradient(135deg, #764ba2 0%, #fa6053 100%); color: #fff;">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="bi bi-trophy" style="font-size:2rem;"></i>
+                <div class="simfoni-box py-2" style="background: linear-gradient(135deg, #764ba2 0%, #fa6053 100%); color: #fff;">
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="bi bi-trophy" style="font-size:1.8rem;"></i>
                         <span class="fw-bold ms-2">Peringkat Tertinggi OPD</span>
                     </div>
                     <div class="table-responsive">
@@ -304,10 +327,38 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
             <div class="col-12">
                 <div class="alert alert-info border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px;">
                     <div class="d-flex align-items-center">
-                        <i class="bi bi-person-circle me-3" style="font-size: 2rem;"></i>
+                        <?php
+                        // Get user photo
+                        $photo_profile = null;
+                        try {
+                            if (isset($db) && $db !== null && isset($_SESSION['username'])) {
+                                $stmt = $db->prepare("SELECT photo_profile FROM users WHERE username = ?");
+                                $stmt->execute([$_SESSION['username']]);
+                                $user_photo = $stmt->fetch(PDO::FETCH_ASSOC);
+                                $photo_profile = $user_photo['photo_profile'] ?? null;
+                            }
+                        } catch (Exception $e) {
+                            // If error, just use default icon
+                        }
+                        ?>
+                        
+                        <div class="me-3" style="position: relative;">
+                            <?php if ($photo_profile && file_exists(__DIR__ . '/../uploads/profile_photos/' . $photo_profile)): ?>
+                                <img src="uploads/profile_photos/<?= htmlspecialchars($photo_profile) ?>" 
+                                     style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.3); box-shadow: 0 4px 12px rgba(0,0,0,0.2);" 
+                                     alt="Profile Photo">
+                            <?php else: ?>
+                                <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,0.3); box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                                    <span style="font-size: 2rem; font-weight: bold; color: white;">
+                                        <?= strtoupper(substr($user_context['nama_lengkap'], 0, 1)) ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        
                         <div>
-                            <h5 class="mb-1">Selamat datang, <?= htmlspecialchars($user_context['nama_lengkap']) ?>!</h5>
-                            <p class="mb-0">
+                            <h5 class="mb-1" style="line-height: 1.3;">Selamat datang, <?= htmlspecialchars($user_context['nama_lengkap']) ?>!</h5>
+                            <p class="mb-0" style="line-height: 1.4;">
                                 Role: <strong><?= htmlspecialchars($user_context['role_display'] ?? $user_context['role']) ?></strong>
                                 <?php if (isset($user_context['opd_nama']) && $user_context['opd_nama']): ?>
                                     | OPD: <strong><?= htmlspecialchars($user_context['opd_nama']) ?></strong>
@@ -328,11 +379,11 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
             $tahun_aktif = $system_context['tahun_aktif'];
             $tahapan_aktif = $system_context['tahapan_aktif'];
         ?>
-        <div class="row mb-4">
+        <div class="row mb-3">
             <div class="col-md-6">
                 <div class="simfoni-box" style="border-left: 4px solid #3491fa;">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-calendar-check" style="font-size: 1.5rem; color: #3491fa; margin-right: 10px;"></i>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="bi bi-calendar-check" style="font-size: 1.4rem; color: #3491fa; margin-right: 8px;"></i>
                         <h6 class="mb-0">Tahun Evaluasi Aktif</h6>
                     </div>
                     <?php if ($tahun_aktif): ?>
@@ -343,19 +394,19 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
                     <?php else: ?>
                         <div class="text-center">
                             <span class="badge bg-warning">Belum ada tahun yang diaktifkan</span>
-                            <p class="text-muted small mt-2 mb-0">Hubungi administrator untuk mengaktifkan tahun evaluasi</p>
+                            <p class="text-muted small mt-1 mb-0">Hubungi administrator untuk mengaktifkan tahun evaluasi</p>
                         </div>
                     <?php endif; ?>
                 </div>
             </div>
             <div class="col-md-6">
                 <div class="simfoni-box" style="border-left: 4px solid #30b99a;">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-clock-history" style="font-size: 1.5rem; color: #30b99a; margin-right: 10px;"></i>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="bi bi-clock-history" style="font-size: 1.4rem; color: #30b99a; margin-right: 8px;"></i>
                         <h6 class="mb-0">Tahapan Evaluasi</h6>
                     </div>
                     <?php if ($tahapan_aktif): ?>
-                        <div class="mb-2">
+                        <div class="mb-1">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="text-muted">Tahapan:</span>
                                 <span class="badge bg-<?= $tahapan_aktif['is_active'] ? 'primary' : 'secondary' ?>">
@@ -370,7 +421,7 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
                                 </span>
                             </div>
                             <?php if (!$tahapan_aktif['is_active']): ?>
-                                <div class="text-center mt-2">
+                                <div class="text-center mt-1">
                                     <small class="text-info">
                                         <i class="bi bi-info-circle me-1"></i>
                                         Tahapan ini akan dimulai pada <?= date('d M Y', strtotime($tahapan_aktif['mulai'])) ?>
@@ -381,7 +432,7 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
                     <?php else: ?>
                         <div class="text-center">
                             <span class="badge bg-warning">Tidak ada tahapan aktif</span>
-                            <p class="text-muted small mt-2 mb-0">Belum ada jadwal evaluasi yang tersedia</p>
+                            <p class="text-muted small mt-1 mb-0">Belum ada jadwal evaluasi yang tersedia</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -389,26 +440,26 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         </div>
         
         <!-- Current Date & Last Update Info -->
-        <div class="row mb-4">
+        <div class="row mb-3">
             <div class="col-12">
                 <div class="simfoni-box" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border: 1px solid #dee2e6;">
                     <div class="row text-center">
                         <div class="col-md-4">
-                            <i class="bi bi-calendar-today text-primary mb-2" style="font-size: 1.2rem;"></i>
+                            <i class="bi bi-calendar-today text-primary mb-1" style="font-size: 1.1rem;"></i>
                             <div>
                                 <small class="text-muted d-block">Tanggal Hari Ini</small>
                                 <strong><?= date('d F Y') ?></strong>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <i class="bi bi-clock text-success mb-2" style="font-size: 1.2rem;"></i>
+                            <i class="bi bi-clock text-success mb-1" style="font-size: 1.1rem;"></i>
                             <div>
                                 <small class="text-muted d-block">Waktu Saat Ini</small>
                                 <strong id="current-time"><?= date('H:i:s') ?></strong>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <i class="bi bi-arrow-clockwise text-info mb-2" style="font-size: 1.2rem;"></i>
+                            <i class="bi bi-arrow-clockwise text-info mb-1" style="font-size: 1.1rem;"></i>
                             <div>
                                 <small class="text-muted d-block">Context Update</small>
                                 <strong><?= date('H:i', strtotime($system_context['last_updated'])) ?></strong>
@@ -421,11 +472,11 @@ if ($is_authenticated && isset($auth) && $auth !== null) {
         <?php endif; ?>
         
         <!-- Quick Actions for Authenticated Users -->
-        <div class="row g-4 mb-0">
+        <div class="row g-3 mb-0">
             <div class="col-12">
-                <div class="simfoni-box" style="margin-bottom: 0;">
-                    <h6>Aksi Cepat</h6>
-                    <div class="d-flex flex-wrap gap-3">
+                <div class="simfoni-box" style="margin-bottom: 0; padding: 16px 18px;">
+                    <h6 class="mb-2">Aksi Cepat</h6>
+                    <div class="d-flex flex-wrap gap-2">
                         <a href="?page=plhppgnw" class="btn btn-outline-secondary">
                             <i class="bi bi-person me-2"></i> Profil
                         </a>

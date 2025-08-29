@@ -315,41 +315,6 @@ if ($_POST) {
     }
 }
 
-// Get user login history (last 10)
-$login_history = [];
-if ($db && isset($user_context['user_id'])) {
-    $stmt = $db->prepare("SELECT login_time, logout_time, ip_address, status FROM login_logs WHERE user_id = ? ORDER BY login_time DESC LIMIT 10");
-    $stmt->execute([$user_context['user_id']]);
-    $login_history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-// Get all users login history for admin (last 50)
-$all_login_history = [];
-if ($db && strtolower($user_context['role']) === 'admin') {
-    $stmt = $db->prepare("
-        SELECT ll.login_time, ll.logout_time, ll.ip_address, ll.status, ll.message,
-               u.username, u.nama_lengkap 
-        FROM login_logs ll 
-        JOIN users u ON ll.user_id = u.id 
-        ORDER BY ll.login_time DESC 
-        LIMIT 50
-    ");
-    $stmt->execute();
-    $all_login_history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-// Get user activity logs
-$user_activity_logs = [];
-if ($db && isset($user_context['user_id']) && $auth) {
-    $user_activity_logs = $auth->getUserActivityLogs($user_context['user_id'], 20);
-}
-
-// Get all users activity logs for admin
-$all_activity_logs = [];
-if ($db && strtolower($user_context['role']) === 'admin' && $auth) {
-    $all_activity_logs = $auth->getUserActivityLogs(null, 50);
-}
-
 // Get tahapan data for admin
 $tahapan_data = [];
 if ($db && strtolower($user_context['role']) === 'admin') {
@@ -401,6 +366,15 @@ include_once __DIR__ . '/../header.php';
 ?>
 
 <style>
+    /* Master Header Styling */
+    .master-auditor-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+    }
+    
     .content-container {
         margin: 20px;
         padding: 15px;
@@ -454,16 +428,20 @@ include_once __DIR__ . '/../header.php';
 </style>
 
 <div class="content-container">
-    <!-- Page Header -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="alert alert-primary border-0" style="border-radius: 8px;">
-                <div class="d-flex align-items-center">
-                    <i class="bi bi-gear-fill me-3" style="font-size: 1.5rem;"></i>
-                    <div>
-                        <h4 class="mb-1">Pengaturan Sistem</h4>
-                        <p class="mb-0">Kelola pengaturan pribadi dan akses cepat ke master data</p>
-                    </div>
+    <!-- Header Section -->
+    <div class="master-auditor-header">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h3 class="mb-2">
+                    <i class="bi bi-gear-fill me-2"></i>
+                    Pengaturan Sistem
+                </h3>
+                <p class="mb-0">Kelola pengaturan pribadi dan akses cepat ke master data dalam sistem SIMFONI</p>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                    <i class="bi bi-person-circle me-1"></i>
+                    <?= htmlspecialchars($user_context['nama_lengkap'] ?? 'User') ?>
                 </div>
             </div>
         </div>
@@ -589,7 +567,7 @@ include_once __DIR__ . '/../header.php';
                 
                 <div class="system-info-item">
                     <strong>Last Login:</strong>
-                    <span><?= !empty($login_history) ? date('d/m/Y H:i', strtotime($login_history[0]['login_time'])) : 'N/A' ?></span>
+                    <span>Data moved to Log System</span>
                 </div>
             </div>
         </div>
@@ -771,340 +749,7 @@ include_once __DIR__ . '/../header.php';
         </div>
         <?php endif; ?>
 
-        <!-- Activity Log -->
-        <div class="col-12">
-            <div class="settings-card">
-                <h5 class="settings-header">
-                    <i class="bi bi-activity me-2"></i>Log Aktivitas (20 Terakhir)
-                </h5>
-                
-                <?php if (!empty($user_activity_logs)): ?>
-                <div class="table-responsive">
-                    <table class="table table-hover table-sm">
-                        <thead>
-                            <tr>
-                                <th>Waktu</th>
-                                <th>Menu/Halaman</th>
-                                <th>Path Module</th>
-                                <th>IP Address</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($user_activity_logs as $log): ?>
-                            <tr>
-                                <td>
-                                    <small class="text-muted">
-                                        <i class="bi bi-clock me-1"></i><?= date('d/m/Y H:i:s', strtotime($log['access_time'])) ?>
-                                    </small>
-                                </td>
-                                <td>
-                                    <span class="badge bg-primary"><?= htmlspecialchars($log['menu_label']) ?></span>
-                                </td>
-                                <td>
-                                    <small class="text-muted"><?= htmlspecialchars($log['module_path'] ?? '-') ?></small>
-                                </td>
-                                <td>
-                                    <small class="text-muted"><?= htmlspecialchars($log['ip_address']) ?></small>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php else: ?>
-                <div class="alert alert-info border-0" style="border-radius: 6px;">
-                    <i class="bi bi-info-circle me-2"></i>
-                    Belum ada log aktivitas untuk akun Anda
-                </div>
-                <?php endif; ?>
-            </div>
-        </div>
 
-        <?php if (strtolower($user_context['role']) === 'admin'): ?>
-        <!-- All Users Activity Log (Admin Only) -->
-        <div class="col-12">
-            <div class="settings-card">
-                <h5 class="settings-header">
-                    <i class="bi bi-people me-2"></i>Log Aktivitas Semua User (50 Terakhir)
-                </h5>
-                
-                <?php if (!empty($all_activity_logs)): ?>
-                <!-- Activity Statistics -->
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <div class="stats-item">
-                            <small class="text-muted">Total Aktivitas</small>
-                            <h6 class="mb-1 text-primary"><?= count($all_activity_logs) ?></h6>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-item">
-                            <small class="text-muted">Hari Ini</small>
-                            <h6 class="mb-1 text-success"><?= count(array_filter($all_activity_logs, fn($log) => date('Y-m-d', strtotime($log['access_time'])) === date('Y-m-d'))) ?></h6>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-item">
-                            <small class="text-muted">User Aktif</small>
-                            <h6 class="mb-1 text-info"><?= count(array_unique(array_column($all_activity_logs, 'username'))) ?></h6>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-item">
-                            <small class="text-muted">Menu Terakses</small>
-                            <h6 class="mb-1 text-warning"><?= count(array_unique(array_column($all_activity_logs, 'menu_label'))) ?></h6>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover table-sm">
-                        <thead>
-                            <tr>
-                                <th>Waktu</th>
-                                <th>User</th>
-                                <th>Menu/Halaman</th>
-                                <th>Path Module</th>
-                                <th>IP Address</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($all_activity_logs as $log): ?>
-                            <tr>
-                                <td>
-                                    <small class="text-muted">
-                                        <i class="bi bi-clock me-1"></i><?= date('d/m/Y H:i:s', strtotime($log['access_time'])) ?>
-                                    </small>
-                                </td>
-                                <td>
-                                    <div>
-                                        <strong><?= htmlspecialchars($log['nama_lengkap']) ?></strong>
-                                        <br><small class="text-muted">@<?= htmlspecialchars($log['username']) ?></small>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-primary"><?= htmlspecialchars($log['menu_label']) ?></span>
-                                </td>
-                                <td>
-                                    <small class="text-muted"><?= htmlspecialchars($log['module_path'] ?? '-') ?></small>
-                                </td>
-                                <td>
-                                    <small class="text-muted"><?= htmlspecialchars($log['ip_address']) ?></small>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php else: ?>
-                <div class="alert alert-info border-0" style="border-radius: 6px;">
-                    <i class="bi bi-info-circle me-2"></i>
-                    Belum ada log aktivitas sistem
-                </div>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php endif; ?>
-
-        <!-- Login History -->
-        <div class="col-12">
-            <div class="settings-card">
-                <h5 class="settings-header">
-                    <i class="bi bi-clock-history me-2"></i>Riwayat Login (10 Terakhir)
-                </h5>
-                
-                <?php if (!empty($login_history)): ?>
-                                <div class="table-responsive">
-                    <table class="table table-hover table-sm">
-                        <thead>
-                            <tr>
-                                <th>Waktu Login</th>
-                                <th>Waktu Logout</th>
-                                <th>Waktu Kerja</th>
-                                <th>IP Address</th>
-                                <th class="text-center">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($login_history as $log): ?>
-                            <tr>
-                                <td><?= date('d/m/Y H:i:s', strtotime($log['login_time'])) ?></td>
-                                <td><?= $log['logout_time'] ? date('d/m/Y H:i:s', strtotime($log['logout_time'])) : '-' ?></td>
-                                <td>
-                                    <?php 
-                                    if ($log['logout_time'] && $log['login_time']) {
-                                        $login_dt = new DateTime($log['login_time']);
-                                        $logout_dt = new DateTime($log['logout_time']);
-                                        $diff = $login_dt->diff($logout_dt);
-                                        
-                                        $hours = $diff->h + ($diff->days * 24);
-                                        $minutes = $diff->i;
-                                        
-                                        if ($hours > 0) {
-                                            echo $hours . "j " . $minutes . "m";
-                                        } elseif ($minutes > 0) {
-                                            echo $minutes . "m";
-                                        } else {
-                                            echo "< 1m";
-                                        }
-                                    } else {
-                                        echo '<span class="text-muted">Aktif</span>';
-                                    }
-                                    ?>
-                                </td>
-                                <td><?= htmlspecialchars($log['ip_address']) ?></td>
-                                <td class="text-center">
-                                    <span class="badge bg-<?= 
-                                        $log['status'] === 'success' ? 'success' : 
-                                        ($log['status'] === 'logout' ? 'secondary' : 
-                                        ($log['status'] === 'timeout' ? 'warning' : 'danger')) ?>">
-                                        <?= $log['status'] === 'timeout' ? 'Timeout' : ucfirst($log['status']) ?>
-                                    </span>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php elseif (!$is_authenticated): ?>
-                <div class="alert alert-warning text-center">
-                    <i class="bi bi-exclamation-triangle me-2"></i>
-                    <strong>Login diperlukan</strong><br>
-                    Silakan login terlebih dahulu untuk melihat riwayat login Anda.
-                </div>
-                <?php elseif (!isset($user_context['user_id'])): ?>
-                <div class="alert alert-info text-center">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <strong>Data user tidak lengkap</strong><br>
-                    Session user tidak valid. Silakan login ulang.
-                </div>
-                <?php else: ?>
-                <div class="text-center text-muted py-4">
-                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
-                    <p class="mt-2">Belum ada riwayat login untuk akun Anda</p>
-                    <small class="text-muted">User ID: <?= $user_context['user_id'] ?? 'Unknown' ?></small>
-                </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <?php if (strtolower($user_context['role']) === 'admin'): ?>
-        <!-- All Users Login History (Admin Only) -->
-        <div class="col-12">
-            <div class="settings-card">
-                <h5 class="settings-header">
-                    <i class="bi bi-people me-2"></i>Riwayat Login Semua User (50 Terakhir)
-                </h5>
-                
-                <?php if (!empty($all_login_history)): ?>
-                <!-- Quick Stats -->
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                            <h6 class="mb-1 text-primary"><?= count($all_login_history) ?></h6>
-                            <small class="text-muted">Total Records</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                            <h6 class="mb-1 text-success"><?= count(array_filter($all_login_history, fn($log) => $log['status'] === 'success')) ?></h6>
-                            <small class="text-muted">Login Berhasil</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center p-2 bg-secondary bg-opacity-10 rounded">
-                            <h6 class="mb-1 text-secondary"><?= count(array_filter($all_login_history, fn($log) => $log['status'] === 'logout')) ?></h6>
-                            <small class="text-muted">Logout</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                            <h6 class="mb-1 text-danger"><?= count(array_filter($all_login_history, fn($log) => $log['status'] === 'failed')) ?></h6>
-                            <small class="text-muted">Login Gagal</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover table-sm">
-                        <thead>
-                            <tr>
-                                <th>Username</th>
-                                <th>Nama Lengkap</th>
-                                <th>Waktu Login</th>
-                                <th>Waktu Logout</th>
-                                <th>Waktu Kerja</th>
-                                <th>IP Address</th>
-                                <th class="text-center">Status</th>
-                                <th>Pesan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($all_login_history as $log): ?>
-                            <tr>
-                                <td>
-                                    <strong><?= htmlspecialchars($log['username']) ?></strong>
-                                </td>
-                                <td><?= htmlspecialchars($log['nama_lengkap']) ?></td>
-                                <td><?= date('d/m/Y H:i:s', strtotime($log['login_time'])) ?></td>
-                                <td><?= $log['logout_time'] ? date('d/m/Y H:i:s', strtotime($log['logout_time'])) : '-' ?></td>
-                                <td>
-                                    <?php 
-                                    if ($log['logout_time'] && $log['login_time']) {
-                                        $login_dt = new DateTime($log['login_time']);
-                                        $logout_dt = new DateTime($log['logout_time']);
-                                        $diff = $login_dt->diff($logout_dt);
-                                        
-                                        $hours = $diff->h + ($diff->days * 24);
-                                        $minutes = $diff->i;
-                                        
-                                        if ($hours > 0) {
-                                            echo '<span class="badge bg-info">' . $hours . "j " . $minutes . "m" . '</span>';
-                                        } elseif ($minutes > 0) {
-                                            echo '<span class="badge bg-info">' . $minutes . "m" . '</span>';
-                                        } else {
-                                            echo '<span class="badge bg-light text-dark">< 1m</span>';
-                                        }
-                                    } else {
-                                        echo '<span class="badge bg-success">Aktif</span>';
-                                    }
-                                    ?>
-                                </td>
-                                <td>
-                                    <code><?= htmlspecialchars($log['ip_address']) ?></code>
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-<?= 
-                                        $log['status'] === 'success' ? 'success' : 
-                                        ($log['status'] === 'logout' ? 'secondary' : 
-                                        ($log['status'] === 'timeout' ? 'warning' : 'danger')) ?>">
-                                        <?= $log['status'] === 'timeout' ? 'Timeout' : ucfirst($log['status']) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <small class="text-muted"><?= htmlspecialchars($log['message'] ?? '') ?></small>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div class="mt-3">
-                    <small class="text-muted">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Menampilkan 50 aktivitas login terakhir dari semua user. Data diurutkan dari yang terbaru.
-                    </small>
-                </div>
-                
-                <?php else: ?>
-                <div class="text-center text-muted py-4">
-                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
-                    <p class="mt-2">Belum ada riwayat login sistem</p>
-                </div>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php endif; ?>
     </div>
 </div>
 

@@ -143,10 +143,39 @@ try {
 <?php unset($_SESSION['error']); ?>
 <?php endif; ?>
 
+<style>
+/* Master Header Styling */
+.master-auditor-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+</style>
+
 <main class="d-flex align-items-center justify-content-center py-2 px-4">
     <section class="w-100" style="max-width: 1200px;">
         <div class="bg-white p-5">
             <!-- Notification messages -->
+            <!-- Header Section -->
+            <div class="master-auditor-header">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-2">
+                            <i class="bi bi-calendar-fill me-2"></i>
+                            Master Data Tahun
+                        </h3>
+                        <p class="mb-0">Kelola dan pantau data tahun evaluasi dalam sistem SIMFONI</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                            Total: <?php echo $result->rowCount(); ?> Tahun
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <?php if (!empty($success_message)): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($success_message); ?>
@@ -160,8 +189,6 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
-            
-            <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar Tahun</h2>
             
             <button class="btn btn-primary mb-3 btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addTahun">Tambah</button>
             <div class="table-responsive">
@@ -182,30 +209,33 @@ try {
                             <td style="text-align:center;"><?php echo htmlspecialchars($row['nama_tahun']); ?></td>
                             <td style="text-align:center;">
                                 <?php if ($row['aktif'] == 1): ?>
-                                    <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Menonaktifkan tahun akan berakibat pada keseluruhan jadwal Evaluasi Kearsipan tahun tersebut. Anda yakin akan menonaktifkan tahun <?php echo htmlspecialchars($row['nama_tahun']); ?>?')">
+                                    <form method="POST" action="" style="display:inline;" id="deactivateForm<?= $row['id']; ?>">
                                         <input type="hidden" name="action" value="toggle_aktif">
                                         <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
                                         <input type="hidden" name="tahun" value="<?php echo htmlspecialchars($row['nama_tahun']); ?>">
                                         <input type="hidden" name="aktif" value="1">
-                                        <button type="submit" class="btn btn-success btn-sm">Aktif</button>
+                                        <button type="button" class="btn btn-success btn-sm" 
+                                                onclick="confirmDeactivate('<?= htmlspecialchars($row['nama_tahun']); ?>', <?= $row['id']; ?>)">Aktif</button>
                                     </form>
                                 <?php else: ?>
-                                    <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Mengaktifkan tahun akan berakibat pada keseluruhan jadwal Evaluasi Kearsipan tahun tersebut. Anda yakin akan mengaktifkan tahun <?php echo htmlspecialchars($row['nama_tahun']); ?>?')">
+                                    <form method="POST" action="" style="display:inline;" id="activateForm<?= $row['id']; ?>">
                                         <input type="hidden" name="action" value="toggle_aktif">
                                         <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
                                         <input type="hidden" name="tahun" value="<?php echo htmlspecialchars($row['nama_tahun']); ?>">
                                         <input type="hidden" name="aktif" value="0">
-                                        <button type="submit" class="btn btn-secondary btn-sm">Tidak Aktif</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" 
+                                                onclick="confirmActivate('<?= htmlspecialchars($row['nama_tahun']); ?>', <?= $row['id']; ?>)">Tidak Aktif</button>
                                     </form>
                                 <?php endif; ?>
                             </td>
                             <td style="text-align:center;">
                                 <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editTahun"
                                     onclick="editTahun(<?php echo $row['id']; ?>, '<?php echo htmlspecialchars($row['nama_tahun']); ?>')">Ubah</button>
-                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Anda yakin ingin menghapus tahun ini?')">
+                                <form method="POST" action="" style="display:inline;" id="deleteForm<?= $row['id']; ?>">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                    <button type="button" class="btn btn-danger btn-sm" 
+                                            onclick="confirmDelete('<?= htmlspecialchars($row['nama_tahun']); ?>', <?= $row['id']; ?>)">Hapus</button>
                                 </form>
                             </td>
                         </tr>
@@ -276,11 +306,121 @@ try {
     </div>
 </div>
 
+<!-- Load SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.27/dist/sweetalert2.all.min.js"></script>
+
 <script>
+// SweetAlert2 Toast Configuration
+const Toast = Swal.mixin({
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+        toast.addEventListener('mouseenter', Swal.stopTimer)
+        toast.addEventListener('mouseleave', Swal.resumeTimer)
+    }
+});
+
 // Function to populate edit modal
 function editTahun(id, nama_tahun) {
     console.log('Edit function called with ID:', id, 'Nama:', nama_tahun);
     $('#edit_id').val(id);
     $('#edit_tahun').val(nama_tahun);
+}
+
+// Function to confirm deactivate tahun
+function confirmDeactivate(namaTahun, tahunId) {
+    Swal.fire({
+        title: 'Menonaktifkan Tahun?',
+        html: `
+            <div style="text-align: left; line-height: 1.6;">
+                <strong>Tahun:</strong> ${namaTahun}
+                <br><br>
+                <span style="color: #dc3545; font-weight: bold;">⚠️ PERINGATAN:</span>
+                <br>
+                Menonaktifkan tahun akan berakibat pada keseluruhan jadwal Evaluasi Kearsipan tahun tersebut.
+                <br><br>
+                Anda yakin akan menonaktifkan tahun <strong>${namaTahun}</strong>?
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ffc107',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Nonaktifkan!',
+        cancelButtonText: 'Batal',
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.getElementById('deactivateForm' + tahunId).submit();
+        }
+    });
+}
+
+// Function to confirm activate tahun
+function confirmActivate(namaTahun, tahunId) {
+    Swal.fire({
+        title: 'Mengaktifkan Tahun?',
+        html: `
+            <div style="text-align: left; line-height: 1.6;">
+                <strong>Tahun:</strong> ${namaTahun}
+                <br><br>
+                <span style="color: #0d6efd; font-weight: bold;">ℹ️ INFORMASI:</span>
+                <br>
+                Mengaktifkan tahun akan berakibat pada keseluruhan jadwal Evaluasi Kearsipan tahun tersebut.
+                <br><br>
+                <span style="color: #28a745; font-weight: bold;">Tahun lain akan otomatis dinonaktifkan!</span>
+                <br><br>
+                Anda yakin akan mengaktifkan tahun <strong>${namaTahun}</strong>?
+            </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Aktifkan!',
+        cancelButtonText: 'Batal',
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.getElementById('activateForm' + tahunId).submit();
+        }
+    });
+}
+
+// Function to confirm delete tahun
+function confirmDelete(namaTahun, tahunId) {
+    Swal.fire({
+        title: 'Hapus Tahun?',
+        html: `
+            <div style="text-align: left; line-height: 1.6;">
+                Anda yakin ingin menghapus tahun <strong>${namaTahun}</strong>?
+                <br><br>
+                <span style="color: #dc3545; font-weight: bold;">⚠️ PERINGATAN:</span>
+                <br>
+                Menghapus tahun akan menghapus semua data terkait:
+                <ul class="text-left mt-2" style="display: inline-block;">
+                    <li>Jadwal evaluasi tahun tersebut</li>
+                    <li>Data evaluasi yang sudah terisi</li>
+                    <li>Laporan dan dokumen terkait</li>
+                </ul>
+                <br>
+                <span style="color: #dc3545; font-weight: bold;">Aksi ini tidak dapat dibatalkan!</span>
+            </div>
+        `,
+        icon: 'error',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal',
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.getElementById('deleteForm' + tahunId).submit();
+        }
+    });
 }
 </script>

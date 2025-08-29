@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test AJAX TreeView Simplified</title>
+    <meta charset="utf-8">
+</head>
+<body>
+    <h1>Test AJAX TreeView - Simplified Approach</h1>
+    
+    <h2>Test UK Data Loading</h2>
+    <button onclick="testUKData(1)">Test UK ID: 1</button>
+    <button onclick="testUKData(999)">Test UK ID: 999 (Not Found)</button>
+    
+    <h2>Test UP Data Loading</h2>
+    <button onclick="testUPData(1)">Test UP ID: 1</button>
+    <button onclick="testUPData(999)">Test UP ID: 999 (Not Found)</button>
+    
+    <h2>Results</h2>
+    <div id="results" style="background: #f5f5f5; padding: 15px; margin: 10px 0; font-family: monospace; white-space: pre-wrap;"></div>
+
+    <script>
+        function log(message) {
+            const results = document.getElementById('results');
+            results.textContent += new Date().toLocaleTimeString() + ' - ' + message + '\n';
+        }
+
+        function testUKData(dataId) {
+            log(`Testing UK data with ID: ${dataId}`);
+            
+            const url = `index.php?page=a1p9sd8e&action=load_uk_data&data_id=${dataId}`;
+            log(`URL: ${url}`);
+            
+            fetch(url)
+            .then(response => {
+                log(`Response status: ${response.status}`);
+                return response.text();
+            })
+            .then(text => {
+                log(`Raw response: ${text}`);
+                try {
+                    const json = JSON.parse(text);
+                    log(`Parsed JSON: ${JSON.stringify(json, null, 2)}`);
+                } catch (e) {
+                    log(`JSON parse error: ${e.message}`);
+                }
+            })
+            .catch(error => {
+                log(`Error: ${error.message}`);
+            });
+            
+            log('---');
+        }
+        
+        function testUPData(dataId) {
+            log(`Testing UP data with ID: ${dataId}`);
+            
+            const url = `index.php?page=a1p9sd8e&action=load_up_data&data_id=${dataId}`;
+            log(`URL: ${url}`);
+            
+            fetch(url)
+            .then(response => {
+                log(`Response status: ${response.status}`);
+                return response.text();
+            })
+            .then(text => {
+                log(`Raw response: ${text}`);
+                try {
+                    const json = JSON.parse(text);
+                    log(`Parsed JSON: ${JSON.stringify(json, null, 2)}`);
+                } catch (e) {
+                    log(`JSON parse error: ${e.message}`);
+                }
+            })
+            .catch(error => {
+                log(`Error: ${error.message}`);
+            });
+            
+            log('---');
+        }
+        
+        log('AJAX TreeView Test Ready!');
+        log('Database has:');
+        log('- UK data with ID 1 (should work)');
+        log('- UP data with ID 1 (should work)');
+        log('- No data with ID 999 (should return not found)');
+        log('Click buttons to test AJAX endpoints');
+    </script>
+    
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        h1, h2 { color: #333; }
+    </style>
+</body>
+</html>

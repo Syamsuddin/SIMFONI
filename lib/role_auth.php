@@ -311,6 +311,7 @@ class RoleBasedAuth {
             'user_id' => $context['user_id'],
             'username' => $context['username'],
             'nama_lengkap' => $context['nama_lengkap'],
+            'level_id' => $context['level_id'], // Add level_id for routing
             'role' => 'PJ_UP',
             'permissions' => [
                 'manage_up_data' => true,
@@ -360,6 +361,7 @@ class RoleBasedAuth {
             'user_id' => $context['user_id'],
             'username' => $context['username'],
             'nama_lengkap' => $context['nama_lengkap'],
+            'level_id' => $context['level_id'], // Add level_id for routing
             'role' => 'AUDITOR',
             'permissions' => [
                 'audit_uk' => true,
@@ -793,6 +795,57 @@ class RoleBasedAuth {
                 'description' => $description,
                 'details' => $details
             ]);
+        }
+    }
+    
+    /**
+     * Check if current user has access to a specific menu
+     */
+    public function hasMenuAccess($menu_url) {
+        $context = $this->getCurrentUserContext();
+        
+        if (!$context) {
+            return false;
+        }
+        
+        $level_id = $context['level_id'];
+        
+        try {
+            // Get menu_id from URL
+            $stmt = $this->conn->prepare("SELECT id FROM menus WHERE url = ?");
+            $stmt->execute([$menu_url]);
+            $menu = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$menu) {
+                return false; // Menu not found
+            }
+            
+            // Check if user's level has access to this menu
+            $stmt = $this->conn->prepare("
+                SELECT COUNT(*) as has_access 
+                FROM access_rights 
+                WHERE level_id = ? AND menu_id = ?
+            ");
+            $stmt->execute([$level_id, $menu['id']]);
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            return $result['has_access'] > 0;
+            
+        } catch (Exception $e) {
+            error_log("Menu access check error: " . $e->getMessage());
+            return false;
+        }
+    }
+    
+    /**
+     * Require menu access - redirect if not authorized
+     */
+    public function requireMenuAccess($menu_url) {
+        $this->requireAuth();
+        
+        if (!$this->hasMenuAccess($menu_url)) {
+            header('Location: /page/404.php');
+            exit;
         }
     }
     

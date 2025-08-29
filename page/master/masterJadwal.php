@@ -109,28 +109,41 @@ $rows = $jadwal->fetchAll(PDO::FETCH_ASSOC);
 
 <!-- DataTables CSS -->
 <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css"/>
+
+<style>
+/* Master Header Styling */
+.master-auditor-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+</style>
 <!-- DataTables JS & jQuery -->
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
 <div class="container mt-4">
-    <div class="row mb-2 text-center">
-        <div class="col">
-            <h3>Master Jadwal Evaluasi</h3>
-            <?php 
-            // Tampilkan info tahun yang sedang dipilih
-            $nama_tahun_aktif = '';
-            foreach ($daftarTahun as $t) {
-                if ($t['id'] == $tahun_id) {
-                    $nama_tahun_aktif = $t['nama_tahun'];
-                    break;
-                }
-            }
-            ?>
-            <?php if ($nama_tahun_aktif): ?>
-                <small class="text-muted">Tahun: <?= htmlspecialchars($nama_tahun_aktif); ?></small>
-            <?php endif; ?>
+    <!-- Header Section -->
+    <div class="master-auditor-header">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h3 class="mb-2">
+                    <i class="bi bi-calendar-event-fill me-2"></i>
+                    Master Jadwal Evaluasi
+                </h3>
+                <p class="mb-0">Kelola dan pantau jadwal evaluasi kearsipan dalam sistem SIMFONI</p>
+                <?php if (!empty($nama_tahun_aktif)): ?>
+                    <small class="text-muted">Tahun: <?= htmlspecialchars($nama_tahun_aktif); ?></small>
+                <?php endif; ?>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                    Total: <?= count($rows) ?> Jadwal
+                </div>
+            </div>
         </div>
     </div>
     

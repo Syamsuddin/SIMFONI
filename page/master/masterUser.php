@@ -15,6 +15,7 @@
 
 // Menggunakan __DIR__ untuk memastikan path selalu benar
 require_once __DIR__ . '/../../lib/config.php';
+require_once __DIR__ . '/../../lib/user_photo_helper.php';
 
 // Check database connection
 if (!$conn || $db_error) {
@@ -23,6 +24,19 @@ if (!$conn || $db_error) {
 
 // Fetch levels for dropdowns once and store in an array to prevent issues with multiple loops
 $levels = $conn->query("SELECT id, nama_level FROM levels ORDER BY nama_level")->fetchAll(PDO::FETCH_ASSOC);
+
+// Check for default level parameter from URL
+$default_level = isset($_GET['default_level']) ? trim($_GET['default_level']) : '';
+$default_level_id = 0;
+if ($default_level) {
+    // Find level ID by name
+    foreach ($levels as $level) {
+        if (strtolower($level['nama_level']) === strtolower($default_level)) {
+            $default_level_id = $level['id'];
+            break;
+        }
+    }
+}
 
 // Initialize notification variables
 $success_message = '';
@@ -119,19 +133,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 $result = $conn->query("
     SELECT users.*, 
            levels.nama_level,
-           COUNT(uoa.id) as total_assignments
+           COUNT(uoa.id) as total_assignments,
+           users.photo_profile
     FROM users 
     LEFT JOIN levels ON users.level_id = levels.id 
     LEFT JOIN user_opd_assignments uoa ON users.id = uoa.user_id
-    GROUP BY users.id, users.username, users.nama_lengkap, users.level_id, users.status, users.created_at, users.updated_at, levels.nama_level
+    GROUP BY users.id, users.username, users.nama_lengkap, users.level_id, users.status, users.created_at, users.updated_at, users.photo_profile, levels.nama_level
     ORDER BY users.nama_lengkap ASC
 ");
 ?>
 
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.27/dist/sweetalert2.all.min.js"></script>
 
 <style>
+/* Master Header Styling */
+.master-auditor-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
 /* Filter Section Styling */
 .filter-section {
     background: #f8f9fa;
@@ -199,14 +224,33 @@ $result = $conn->query("
                 </div>
             <?php endif; ?>
             
+            <!-- Header Section -->
+            <div class="master-auditor-header">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-2">
+                            <i class="bi bi-people-fill me-2"></i>
+                            Master Data User
+                        </h3>
+                        <p class="mb-0">Kelola dan pantau semua pengguna dalam sistem SIMFONI</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                            Total: <?php 
+                                $total_users = $conn->query("SELECT COUNT(*) FROM users")->fetchColumn();
+                                echo $total_users;
+                            ?> User
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <?php if (!empty($error_message)): ?>
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($error_message); ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
-            
-            <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar User</h2>
             
             <!-- Statistics Section -->
             <div class="row mb-3">
@@ -307,6 +351,7 @@ $result = $conn->query("
                 <thead>
                     <tr>
                         <th align="center">No</th>
+                        <th>Foto</th>
                         <th>Username</th>
                         <th>Nama Lengkap</th>
                         <th>Level</th>
@@ -320,6 +365,7 @@ $result = $conn->query("
                     while ($row = $result->fetch(PDO::FETCH_ASSOC)): ?>
                         <tr>
                             <td align="center"><?php echo $no++; ?></td>
+                            <td align="center"><?php echo getTableAvatar($row['photo_profile'], $row['nama_lengkap']); ?></td>
                             <td align="center"><?php echo htmlspecialchars($row['username']); ?></td>
                             <td><?php echo htmlspecialchars($row['nama_lengkap']); ?></td>
                             <td align="center"><?php echo htmlspecialchars($row['nama_level']); ?></td>
@@ -346,15 +392,17 @@ $result = $conn->query("
                                     <i class="bi bi-list-task"></i>
                                 </button>
                                 <?php endif; ?>
-                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('⚠️ PERINGATAN: Menghapus user ini akan juga menghapus SEMUA penugasan terkait!\\n\\nApakah Anda yakin ingin menghapus user <?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>?\\n\\nAksi ini tidak dapat dibatalkan!')">
+                                <form method="POST" action="" style="display:inline;" id="deleteForm<?= $row['id']; ?>">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?= $row['id']; ?>">
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                    <button type="button" class="btn btn-danger btn-sm" 
+                                            onclick="confirmDelete('<?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>', <?= $row['id']; ?>)">Hapus</button>
                                 </form>
-                                <form method="POST" action="" style="display:inline;" onsubmit="return confirm('Reset password untuk <?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>?\\n\\nPassword akan direset ke: rahasia123')">
+                                <form method="POST" action="" style="display:inline;" id="resetPasswordForm<?= $row['id']; ?>">
                                     <input type="hidden" name="action" value="reset_password">
                                     <input type="hidden" name="id" value="<?= $row['id']; ?>">
-                                    <button type="submit" class="btn btn-info btn-sm">Reset Password</button>
+                                    <button type="button" class="btn btn-info btn-sm" 
+                                            onclick="confirmResetPassword('<?= addslashes(htmlspecialchars($row['nama_lengkap'])); ?>', <?= $row['id']; ?>)">Reset Password</button>
                                 </form>
                             </td>
                         </tr>
@@ -393,6 +441,7 @@ $result = $conn->query("
                                         <option value="">Pilih Level User...</option>
                                         <?php foreach ($levels as $level): ?>
                                             <option value="<?php echo $level['id']; ?>" 
+                                                    <?php echo ($default_level_id == $level['id']) ? 'selected' : ''; ?>
                                                     title="<?php echo ucfirst($level['nama_level']); ?>">
                                                 <?php echo htmlspecialchars($level['nama_level']); ?>
                                             </option>
@@ -505,7 +554,21 @@ function editUser(id, username, nama_lengkap, level_id, status) {
 // Function to show user assignments
 function showUserAssignments(userId, userName) {
     // Simple alert for now - can be enhanced with modal later
-    alert(`Melihat penugasan untuk: ${userName}\n\nFitur ini akan menampilkan detail penugasan user di OPD terkait.\n\n(Dapat dikembangkan dengan modal popup yang menampilkan data dari user_opd_assignments)`);
+    Swal.fire({
+        icon: 'info',
+        title: 'Penugasan User',
+        html: `
+            <div style="text-align: left;">
+                <strong>Melihat penugasan untuk:</strong> ${userName}
+                <br><br>
+                Fitur ini akan menampilkan detail penugasan user di OPD terkait.
+                <br><br>
+                <em>(Dapat dikembangkan dengan modal popup yang menampilkan data dari user_opd_assignments)</em>
+            </div>
+        `,
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#0d6efd'
+    });
     
     // TODO: Implement modal popup with assignment details
     // Can fetch data via AJAX and display in modal
@@ -587,5 +650,59 @@ function removeFilterInfo() {
     if (existingInfo) {
         existingInfo.remove();
     }
+}
+
+// Function to confirm delete user with SweetAlert2
+function confirmDelete(userName, userId) {
+    Swal.fire({
+        icon: 'warning',
+        title: '⚠️ PERINGATAN',
+        html: `
+            <div style="text-align: left; line-height: 1.6;">
+                Menghapus user ini akan juga menghapus <strong>SEMUA penugasan terkait!</strong>
+                <br><br>
+                Apakah Anda yakin ingin menghapus user <strong>${userName}</strong>?
+                <br><br>
+                <span style="color: #dc3545; font-weight: bold;">Aksi ini tidak dapat dibatalkan!</span>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal',
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Submit the form
+            document.getElementById('deleteForm' + userId).submit();
+        }
+    });
+}
+
+// Function to confirm reset password with SweetAlert2
+function confirmResetPassword(userName, userId) {
+    Swal.fire({
+        icon: 'question',
+        title: 'Reset Password',
+        html: `
+            <div style="text-align: left; line-height: 1.6;">
+                Reset password untuk <strong>${userName}</strong>?
+                <br><br>
+                <span style="color: #0d6efd; font-weight: bold;">Password akan direset ke: rahasia123</span>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Reset!',
+        cancelButtonText: 'Batal',
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Submit the form
+            document.getElementById('resetPasswordForm' + userId).submit();
+        }
+    });
 }
 </script>

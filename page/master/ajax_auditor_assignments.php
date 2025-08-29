@@ -213,7 +213,7 @@ function getOPDChecklist($db) {
                                                       AND uoa_any.tahun_id = ?
                                                       AND uoa_any.role_in_opd = 'auditor'
                 LEFT JOIN users u_assigned ON uoa_any.user_id = u_assigned.id
-                ORDER BY o.nama_opd ASC";
+                ORDER BY o.id ASC";
         
         $stmt = $db->prepare($sql);
         $stmt->execute([$auditor_id, $tahun_id, $tahun_id]);

@@ -92,15 +92,19 @@ if ($isAdmin) {
     // PJ_UK: Route ke evaluasiMandiriUK.php  
     include __DIR__ . '/evaluasiMandiriUK.php';
 }
-    switch($last) {
-        case 'g':
-            $val *= 1024;
-        case 'm':
-            $val *= 1024;
-        case 'k':
-            $val *= 1024;
-    }
-    return $val;
+}
+
+function return_bytes($val) {
+$last = strtolower($val[strlen($val)-1]);
+switch($last) {
+    case 'g':
+        $val *= 1024;
+    case 'm':
+        $val *= 1024;
+    case 'k':
+        $val *= 1024;
+}
+return $val;
 }
 
 // AJAX Handler - Harus diproses sebelum session checks dan output apapun

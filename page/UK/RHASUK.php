@@ -321,46 +321,46 @@ foreach ($hasilEvaluasi as $hasil) {
             </div>
         </div>
 
-        <!-- RHAS Document -->
-        <div class="rhas-container">
-            
-            <!-- Header Document -->
-            <div class="rhas-header">
-                <div class="rhas-title">RISALAH HASIL AUDIT KEARSIPAN INTERNAL SEMENTARA</div>
-                <div class="rhas-subtitle">(<?= strtoupper(htmlspecialchars($namaOPD)) ?>)</div>
-                <div class="rhas-subtitle">(NAMA PERANGKAT DAERAH)</div>
-                <div class="rhas-subtitle">(TAHUN AUDIT <?= htmlspecialchars($namaTahun) ?>)</div>
-            </div>
-
-            <!-- Statistik Ringkas -->
-            <div class="statistik-box uk">
-                <div class="row text-center">
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $totalInstrumen ?></div>
-                        <small>Total Instrumen</small>
+        <!-- Statistik Ringkas -->
+            <div class="statistik-box uk" style="padding: 15px 20px;">
+                <div class="row text-center" style="margin: 0;">
+                    <div class="col-md-3" style="padding: 8px 0;">
+                        <div class="h4" style="margin: 0 0 2px 0; line-height: 1.2;"><?= $totalInstrumen ?></div>
+                        <small style="line-height: 1.1;">Total Instrumen</small>
                     </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $sudahDijawab ?></div>
-                        <small>Sudah Dijawab</small>
+                    <div class="col-md-3" style="padding: 8px 0;">
+                        <div class="h4" style="margin: 0 0 2px 0; line-height: 1.2;"><?= $sudahDijawab ?></div>
+                        <small style="line-height: 1.1;">Sudah Dijawab</small>
                     </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= $totalSkor ?></div>
-                        <small>Total Skor</small>
+                    <div class="col-md-3" style="padding: 8px 0;">
+                        <div class="h4" style="margin: 0 0 2px 0; line-height: 1.2;"><?= $totalSkor ?></div>
+                        <small style="line-height: 1.1;">Total Skor</small>
                     </div>
-                    <div class="col-md-3">
-                        <div class="h4 mb-1"><?= number_format($persentaseKelengkapan, 1) ?>%</div>
-                        <small>Kelengkapan</small>
+                    <div class="col-md-3" style="padding: 8px 0;">
+                        <div class="h4" style="margin: 0 0 2px 0; line-height: 1.2;"><?= number_format($persentaseKelengkapan, 1) ?>%</div>
+                        <small style="line-height: 1.1;">Kelengkapan</small>
                     </div>
                 </div>
                 <?php if ($sudahDijawab > 0): ?>
-                <hr class="my-3" style="border-color: rgba(255,255,255,0.3);">
-                <div class="text-center">
-                    <small class="opacity-75">
+                <hr style="margin: 12px 0 8px 0; border-color: rgba(255,255,255,0.3);">
+                <div class="text-center" style="margin: 0;">
+                    <small class="opacity-75" style="line-height: 1.1;">
                         <i class="material-icons align-middle" style="font-size: 16px;">schedule</i>
                         Data diambil dari Evaluasi Mandiri yang telah diisi
                     </small>
                 </div>
                 <?php endif; ?>
+            </div>
+
+        <!-- RHAS Document -->
+        <div class="rhas-container">
+            
+            <!-- Header Document -->
+            <div class="rhas-header">
+                <h3>RHAS</h3>
+                <div class="rhas-title">RISALAH HASIL AUDIT KEARSIPAN INTERNAL SEMENTARA</div>
+                <div class="rhas-subtitle"><?= strtoupper(htmlspecialchars($namaOPD)) ?></div>
+                <div class="rhas-subtitle">TAHUN AUDIT <?= htmlspecialchars($namaTahun) ?></div>
             </div>
 
             <!-- Tabel Hasil Evaluasi -->
@@ -450,7 +450,7 @@ foreach ($hasilEvaluasi as $hasil) {
                 <div class="col-md-6">
                     <div class="text-center">
                         <p class="mb-1">Menyetujui,</p>
-                        <p class="mb-4 text-primary">(Kepala Unit Kearsipan)</p>
+                        <p class="mb-4">Kepala Unit Kearsipan</p>
                         <div style="height: 80px;"></div>
                         <p class="mb-0 fw-bold text-decoration-underline">(Nama Kepala Unit Kearsipan)</p>
                         <p class="mb-0 small text-muted">NIP. ________________________</p>
@@ -458,17 +458,20 @@ foreach ($hasilEvaluasi as $hasil) {
                 </div>
                 <div class="col-md-6">
                     <div class="text-center">
-                        <p class="mb-1">Jakarta, _______________</p>
-                        <p class="mb-4 text-primary">(Ketua Tim Pengawas Kearsipan)</p>
+                        <p class="mb-1">Kandangan, <?= date('d') . ' ' . 
+                            ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][date('n')] . 
+                            ' ' . date('Y') ?></p>
+                        <p class="mb-4">Ketua Tim Pengawas Kearsipan</p>
                         <div style="height: 80px;"></div>
                         <p class="mb-0 fw-bold text-decoration-underline">(Nama Ketua Tim Pengawas)</p>
                         <p class="mb-0 small text-muted">NIP. ________________________</p>
                     </div>
                 </div>
-            </div>
+            </div> 
+        </div>
 
-            <!-- Submit Section (Non-Print) -->
-                        <!-- Submit Section (Non-Print) -->
+        <!-- Submit Section (Non-Print) -->
             <div class="no-print mt-4 pt-4 border-top">
                 <div class="alert alert-success text-center">
                     <i class="material-icons align-middle">check_circle</i>
@@ -495,7 +498,6 @@ foreach ($hasilEvaluasi as $hasil) {
                 </div>
             </div>
 
-        </div>
     </section>
 </main>
 

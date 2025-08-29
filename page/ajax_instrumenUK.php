@@ -16,7 +16,7 @@
 // Versi: v0.1
 // Handler AJAX untuk tambah/edit/hapus instrumen UK
 
-require_once 'config.php';
+require_once __DIR__ . '/../lib/config.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['aksi'])) {
@@ -27,14 +27,49 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['aksi'])) {
 $aksi = $_POST['aksi'];
 
 try {
+    // Log request untuk debugging
+    error_log("AJAX Request: " . print_r($_POST, true));
+    
+    if ($aksi === 'get') {
+        $id = intval($_POST['id'] ?? 0);
+        if (!$id) {
+            echo json_encode(['success' => false, 'msg' => 'ID tidak valid!']);
+            exit;
+        }
+        
+        // Ambil data instrumen
+        $stmt = $conn->prepare("SELECT * FROM instrumen WHERE id = ? AND tipe = 'uk'");
+        $stmt->execute([$id]);
+        $instrumen = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if (!$instrumen) {
+            echo json_encode(['success' => false, 'msg' => 'Instrumen tidak ditemukan!']);
+            exit;
+        }
+        
+        // Ambil pilihan jawaban
+        $pj_stmt = $conn->prepare("SELECT * FROM pilihan_jawaban WHERE instrumen_id = ? ORDER BY label");
+        $pj_stmt->execute([$id]);
+        $pilihan_jawaban = $pj_stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        echo json_encode([
+            'success' => true,
+            'instrumen' => $instrumen,
+            'pilihan_jawaban' => $pilihan_jawaban
+        ]);
+        exit;
+    }
+
     if ($aksi === 'tambah') {
+        $tahun_id = intval($_POST['tahun_id'] ?? 0);
         $kode = trim($_POST['kode'] ?? '');
         $aspek = trim($_POST['aspek'] ?? '');
         $sub_aspek = trim($_POST['sub_aspek'] ?? '');
         $pernyataan = trim($_POST['pernyataan'] ?? '');
+        $definisi = trim($_POST['definisi'] ?? '');
         $pjw = $_POST['pjw'] ?? [];
 
-        if (!$kode || !$aspek || !$pernyataan) {
+        if (!$tahun_id || !$kode || !$aspek || !$pernyataan || !$definisi) {
             echo json_encode(['success' => false, 'msg' => 'Semua field wajib diisi!']);
             exit;
         }
@@ -51,15 +86,15 @@ try {
             }
         }
 
-        $cek = $conn->prepare("SELECT COUNT(*) FROM instrumen WHERE kode=? AND tipe='uk'");
-        $cek->execute([$kode]);
+        $cek = $conn->prepare("SELECT COUNT(*) FROM instrumen WHERE kode=? AND tahun_id=? AND tipe='uk'");
+        $cek->execute([$kode, $tahun_id]);
         if ($cek->fetchColumn() > 0) {
             echo json_encode(['success' => false, 'msg' => 'Kode instrumen sudah ada!']);
             exit;
         }
 
-        $stmt = $conn->prepare("INSERT INTO instrumen (kode, aspek, sub_aspek, pernyataan, tipe) VALUES (?, ?, ?, ?, 'uk')");
-        $stmt->execute([$kode, $aspek, $sub_aspek, $pernyataan]);
+        $stmt = $conn->prepare("INSERT INTO instrumen (tahun_id, kode, aspek, sub_aspek, pernyataan, definisi, tipe) VALUES (?, ?, ?, ?, ?, ?, 'uk')");
+        $stmt->execute([$tahun_id, $kode, $aspek, $sub_aspek, $pernyataan, $definisi]);
         $instrumen_id = $conn->lastInsertId();
 
         $pj_stmt = $conn->prepare("INSERT INTO pilihan_jawaban (instrumen_id, nilai, label, deskripsi) VALUES (?, ?, ?, ?)");
@@ -73,13 +108,15 @@ try {
 
     if ($aksi === 'edit') {
         $id = intval($_POST['id'] ?? 0);
+        $tahun_id = intval($_POST['tahun_id'] ?? 0);
         $kode = trim($_POST['kode'] ?? '');
         $aspek = trim($_POST['aspek'] ?? '');
         $sub_aspek = trim($_POST['sub_aspek'] ?? '');
         $pernyataan = trim($_POST['pernyataan'] ?? '');
+        $definisi = trim($_POST['definisi'] ?? '');
         $pjw = $_POST['pjw'] ?? [];
 
-        if (!$id || !$kode || !$aspek || !$pernyataan) {
+        if (!$id || !$tahun_id || !$kode || !$aspek || !$pernyataan || !$definisi) {
             echo json_encode(['success' => false, 'msg' => 'Semua field wajib diisi!']);
             exit;
         }
@@ -96,15 +133,15 @@ try {
             }
         }
 
-        $cek = $conn->prepare("SELECT COUNT(*) FROM instrumen WHERE kode=? AND tipe='uk' AND id<>?");
-        $cek->execute([$kode, $id]);
+        $cek = $conn->prepare("SELECT COUNT(*) FROM instrumen WHERE kode=? AND tahun_id=? AND tipe='uk' AND id<>?");
+        $cek->execute([$kode, $tahun_id, $id]);
         if ($cek->fetchColumn() > 0) {
             echo json_encode(['success' => false, 'msg' => 'Kode instrumen sudah ada!']);
             exit;
         }
 
-        $stmt = $conn->prepare("UPDATE instrumen SET kode=?, aspek=?, sub_aspek=?, pernyataan=? WHERE id=? AND tipe='uk'");
-        $stmt->execute([$kode, $aspek, $sub_aspek, $pernyataan, $id]);
+        $stmt = $conn->prepare("UPDATE instrumen SET tahun_id=?, kode=?, aspek=?, sub_aspek=?, pernyataan=?, definisi=? WHERE id=? AND tipe='uk'");
+        $stmt->execute([$tahun_id, $kode, $aspek, $sub_aspek, $pernyataan, $definisi, $id]);
 
         foreach ($pjw as $pj) {
             $up = $conn->prepare("UPDATE pilihan_jawaban SET nilai=?, deskripsi=? WHERE instrumen_id=? AND label=?");
@@ -125,9 +162,23 @@ try {
             echo json_encode(['success' => false, 'msg' => 'ID tidak valid!']);
             exit;
         }
+        
+        // Cek apakah ada jawaban evaluasi yang menggunakan instrumen ini
+        $cek_evaluasi = $conn->prepare("SELECT COUNT(*) FROM jawaban_evaluasi WHERE instrumen_id = ?");
+        $cek_evaluasi->execute([$id]);
+        $count_evaluasi = $cek_evaluasi->fetchColumn();
+        
+        if ($count_evaluasi > 0) {
+            echo json_encode([
+                'success' => false, 
+                'msg' => "Tidak dapat menghapus instrumen. Ada $count_evaluasi jawaban evaluasi yang menggunakan instrumen ini. Hapus jawaban evaluasi terlebih dahulu atau gunakan fitur nonaktifkan instrumen."
+            ]);
+            exit;
+        }
+        
         $conn->prepare("DELETE FROM pilihan_jawaban WHERE instrumen_id=?")->execute([$id]);
         $conn->prepare("DELETE FROM instrumen WHERE id=? AND tipe='uk'")->execute([$id]);
-        echo json_encode(['success' => true, 'msg' => 'Instrumen & pilihan jawaban dihapus.']);
+        echo json_encode(['success' => true, 'msg' => 'Instrumen & pilihan jawaban berhasil dihapus.']);
         exit;
     }
 

@@ -19,6 +19,7 @@
 // Start output buffering to prevent headers already sent errors
 ob_start();
 
+require_once __DIR__ . '/../../lib/config.php';
 require_once __DIR__ . '/../../lib/system_context.php';
 
 // Helper function untuk konversi size string ke bytes
@@ -599,57 +600,107 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $conn &&
     $action = $_POST['action'];
     
     if ($action === 'save') {
+        // Debug logging
+        error_log("=== SAVE EVALUATION DEBUG ===");
+        error_log("POST data: " . print_r($_POST, true));
+        error_log("user_id: $user_id, tahun_id: $tahun_id");
+        error_log("isEvaluationPeriodActive: " . ($isEvaluationPeriodActive ? 'true' : 'false'));
+        error_log("scheduleMessage: $scheduleMessage");
+        
         try {
             // Validasi jadwal evaluasi mandiri
             if (!$isEvaluationPeriodActive) {
+                error_log("Schedule validation failed");
                 throw new Exception('Tidak dapat menyimpan evaluasi. ' . $scheduleMessage);
             }
             
             $jawaban = $_POST['jawaban'] ?? [];
             
+            error_log("Jawaban received: " . print_r($jawaban, true));
+            
             if (empty($jawaban)) {
+                error_log("No answers provided");
                 throw new Exception('Belum ada jawaban yang dipilih!');
             }
             
+            error_log("Starting transaction");
             $conn->beginTransaction();
             
+            $successCount = 0;
             foreach ($jawaban as $instrumen_id => $pilihan_id) {
-                if (empty($pilihan_id)) continue;
+                if (empty($pilihan_id)) {
+                    error_log("Skipping empty pilihan_id for instrumen_id: $instrumen_id");
+                    continue;
+                }
                 
                 $pilihan_id = intval($pilihan_id);
                 $instrumen_id = intval($instrumen_id);
+                
+                error_log("Processing instrumen_id: $instrumen_id, pilihan_id: $pilihan_id");
                 
                 // Ambil nilai skor dari pilihan jawaban
                 $stmt = $conn->prepare("SELECT nilai FROM pilihan_jawaban WHERE id = ?");
                 $stmt->execute([$pilihan_id]);
                 $skor = $stmt->fetchColumn();
                 
-                if (!$skor) continue;
+                error_log("Score for pilihan_id $pilihan_id: " . ($skor ? $skor : 'NOT FOUND'));
+                
+                if (!$skor) {
+                    error_log("No score found for pilihan_id: $pilihan_id");
+                    continue;
+                }
                 
                 // Cek apakah sudah ada jawaban sebelumnya
                 $stmt = $conn->prepare("SELECT id FROM jawaban_evaluasi WHERE tahun_id = ? AND user_id = ? AND instrumen_id = ?");
                 $stmt->execute([$tahun_id, $user_id, $instrumen_id]);
                 $existing = $stmt->fetch(PDO::FETCH_ASSOC);
                 
+                error_log("Existing answer check for instrumen $instrumen_id: " . ($existing ? "ID {$existing['id']}" : "NOT FOUND"));
+                
                 if ($existing) {
                     // Update jawaban yang sudah ada
+                    error_log("Updating existing answer for instrumen $instrumen_id");
                     $stmt = $conn->prepare("
                         UPDATE jawaban_evaluasi SET 
                             skor_mandiri = ?
                         WHERE tahun_id = ? AND user_id = ? AND instrumen_id = ?
                     ");
-                    $stmt->execute([$skor, $tahun_id, $user_id, $instrumen_id]);
+                    $result = $stmt->execute([$skor, $tahun_id, $user_id, $instrumen_id]);
+                    error_log("Update result: " . ($result ? 'SUCCESS' : 'FAILED'));
+                    if (!$result) {
+                        error_log("Update error: " . print_r($stmt->errorInfo(), true));
+                    } else {
+                        $successCount++;
+                    }
                 } else {
                     // Insert jawaban baru
+                    error_log("Inserting new answer for instrumen $instrumen_id");
                     $stmt = $conn->prepare("
                         INSERT INTO jawaban_evaluasi (tahun_id, user_id, instrumen_id, skor_mandiri) 
                         VALUES (?, ?, ?, ?)
                     ");
-                    $stmt->execute([$tahun_id, $user_id, $instrumen_id, $skor]);
+                    $result = $stmt->execute([$tahun_id, $user_id, $instrumen_id, $skor]);
+                    error_log("Insert result: " . ($result ? 'SUCCESS' : 'FAILED'));
+                    if (!$result) {
+                        error_log("Insert error: " . print_r($stmt->errorInfo(), true));
+                    } else {
+                        error_log("Insert ID: " . $conn->lastInsertId());
+                        $successCount++;
+                    }
                 }
             }
             
-            $conn->commit();
+            error_log("Processing complete. Success count: $successCount");
+            
+            if ($successCount > 0) {
+                error_log("Committing transaction");
+                $conn->commit();
+                error_log("Transaction committed successfully");
+            } else {
+                error_log("No successful operations, rolling back");
+                $conn->rollback();
+                throw new Exception('Tidak ada jawaban yang berhasil disimpan');
+            }
             
             // Clear output buffer before redirect to prevent headers already sent error
             if (ob_get_level()) {
@@ -666,10 +717,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $conn &&
             exit;
             
         } catch (Exception $e) {
+            error_log("Exception caught: " . $e->getMessage());
+            error_log("Exception trace: " . $e->getTraceAsString());
             if ($conn->inTransaction()) {
+                error_log("Rolling back transaction");
                 $conn->rollback();
             }
             $errorMsg = 'Error: ' . $e->getMessage();
+            error_log("Final error message: $errorMsg");
         }
     }
 }
@@ -1192,7 +1247,10 @@ foreach ($instrumenList as $instrumen) {
             <form method="post" id="formEvaluasi" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="save">
                 
-                <?php foreach ($grupInstrumen as $namaAspek => $instrumenAspek): ?>
+                <?php 
+                $nomorInstrumen = 1; // Inisialisasi nomor instrumen
+                foreach ($grupInstrumen as $namaAspek => $instrumenAspek): 
+                ?>
                 <div class="aspek-section">
                     <div class="aspek-header">
                         <i class="material-icons align-middle me-2">folder</i>
@@ -1204,6 +1262,7 @@ foreach ($instrumenList as $instrumen) {
                         <div class="card-header instrumen-header">
                             <div class="d-flex justify-content-between align-items-center w-100">
                                 <div class="flex-grow-1">
+                                    <span class="badge bg-warning me-2"><h5><?= $nomorInstrumen ?></h5></span>
                                     <strong><?= htmlspecialchars($instrumen['kode']) ?></strong>
                                     <?php if ($instrumen['sub_aspek']): ?>
                                         <span class="ms-2 opacity-75"><?= htmlspecialchars($instrumen['sub_aspek']) ?></span>
@@ -1216,6 +1275,7 @@ foreach ($instrumenList as $instrumen) {
                                     </button>
                                 </div>
                                 <?php endif; ?>
+                                <?php $nomorInstrumen++; // Increment nomor instrumen ?>
                             </div>
                         </div>
                         <div class="card-body">
@@ -1253,9 +1313,10 @@ foreach ($instrumenList as $instrumen) {
                                                name="jawaban[<?= $instrumen['id'] ?>]" 
                                                value="<?= $pilihanId ?>" 
                                                id="pilihan_<?= $instrumen['id'] ?>_<?= $pilihanId ?>"
+                                               data-score="<?= $nilai ?>"
+                                               data-instrumen="<?= $instrumen['id'] ?>"
                                                <?= $checked ?>
-                                               <?= (!$isEvaluationPeriodActive) ? 'disabled' : '' ?>
-                                               data-instrumen="<?= $instrumen['id'] ?>">>
+                                               <?= (!$isEvaluationPeriodActive) ? 'disabled' : '' ?>>
                                         <label class="form-check-label" for="pilihan_<?= $instrumen['id'] ?>_<?= $pilihanId ?>">
                                             <strong><?= $label ?>.</strong> <?= htmlspecialchars($deskripsi) ?>
                                             <span class="badge bg-primary ms-2">Skor: <?= $nilai ?></span>
@@ -1552,16 +1613,55 @@ function loadSavedAnswers() {
         const answerData = evaluationConfig.savedAnswers[instrumenId];
         const skor = typeof answerData === 'object' ? answerData.skor : answerData;
         
-        // Find radio button by score
+        // Find radio button by score - look for badge with "Skor: X" format
         const radioInputs = document.querySelectorAll(`input[name="jawaban[${instrumenId}]"]`);
+        let answerFound = false;
+        
         radioInputs.forEach(radio => {
             const label = radio.nextElementSibling;
-            if (label && label.textContent.includes('(' + skor + ')')) {
-                radio.checked = true;
-                radio.closest('.instrumen-card').classList.add('answered');
-                loadedCount++;
+            if (label && !answerFound) {
+                // Method 1: Look for badge with score
+                const scoreBadge = label.querySelector('.badge');
+                if (scoreBadge && scoreBadge.textContent.includes('Skor: ' + skor)) {
+                    radio.checked = true;
+                    radio.closest('.instrumen-card').classList.add('answered');
+                    loadedCount++;
+                    answerFound = true;
+                    console.log(`Loaded answer for instrumen ${instrumenId}: score ${skor} (via badge)`);
+                    return;
+                }
+                
+                // Method 2: Fallback - check data attributes if available
+                const radioValue = radio.value;
+                // This would require additional data attribute in the HTML
+                if (radio.dataset.score && radio.dataset.score == skor) {
+                    radio.checked = true;
+                    radio.closest('.instrumen-card').classList.add('answered');
+                    loadedCount++;
+                    answerFound = true;
+                    console.log(`Loaded answer for instrumen ${instrumenId}: score ${skor} (via data attribute)`);
+                    return;
+                }
+                
+                // Method 3: Ultimate fallback - check all possible patterns in text
+                if (label.textContent.includes(skor.toString())) {
+                    // Additional validation to ensure it's actually the score we want
+                    const labelText = label.textContent;
+                    if (labelText.match(new RegExp(`\\b${skor}\\b`))) {
+                        radio.checked = true;
+                        radio.closest('.instrumen-card').classList.add('answered');
+                        loadedCount++;
+                        answerFound = true;
+                        console.log(`Loaded answer for instrumen ${instrumenId}: score ${skor} (via text pattern)`);
+                        return;
+                    }
+                }
             }
         });
+        
+        if (!answerFound) {
+            console.warn(`Could not find matching radio button for instrumen ${instrumenId} with score ${skor}`);
+        }
     });
     
     // Update auto-save status
@@ -1574,6 +1674,8 @@ function loadSavedAnswers() {
     if (evaluationConfig.isEditMode) {
         showEditModeIndicator();
     }
+    
+    console.log(`Successfully loaded ${loadedCount} saved answers`);
 }
 
 // Enhanced progress update dengan detail
@@ -2006,11 +2108,18 @@ function deleteFile(fileId, instrumenId, event = null) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM Content Loaded - Starting initialization');
+    
+    // Check if we have saved answers to load
+    console.log('Evaluation config:', evaluationConfig);
+    
     // Auto-load saved answers first
     loadSavedAnswers();
     
     // Initial progress update
     updateProgressWithDetails();
+    
+    console.log('Initialization complete');
     
     // Update progress and track changes saat radio button berubah
     document.querySelectorAll('.jawaban-radio').forEach(function(radio) {
@@ -2020,6 +2129,8 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Add visual feedback for answered questions
             this.closest('.instrumen-card').classList.add('answered');
+            
+            console.log(`Answer changed for instrumen ${this.dataset.instrumen}: value ${this.value}`);
         });
     });
     

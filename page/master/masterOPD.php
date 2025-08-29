@@ -155,6 +155,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
 <!-- DataTables Bootstrap 5 CSS & JS CDN -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
 
+<style>
+/* Master Header Styling */
+.master-auditor-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+</style>
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -163,6 +174,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
     <section class="w-100" style="max-width: 1200px;">
         <div class="bg-white p-5">
             <!-- Notification messages -->
+            <!-- Header Section -->
+            <div class="master-auditor-header">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-2">
+                            <i class="bi bi-building-fill me-2"></i>
+                            Master Data OPD
+                        </h3>
+                        <p class="mb-0">Kelola dan pantau semua Organisasi Perangkat Daerah dalam sistem SIMFONI</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                            Total: <?php 
+                                try {
+                                    $count_stmt = $conn->prepare("SELECT COUNT(*) FROM opd");
+                                    $count_stmt->execute();
+                                    echo $count_stmt->fetchColumn();
+                                } catch (Exception $e) {
+                                    echo "0";
+                                }
+                            ?> OPD
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <?php if (!empty($success_message)): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($success_message); ?>
@@ -176,8 +213,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
-            
-            <h2 class="fs-4 fw-bold text-dark mb-4 text-center">Daftar Organisasi Perangkat Daerah (OPD)</h2>
             <button class="btn btn-primary mb-3 btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#addOPD">Tambah</button>
             <table id="opdTable" class="table table-striped table-bordered">
                 <thead>

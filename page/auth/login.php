@@ -18,6 +18,7 @@
 if (!isset($db)) {
     require_once __DIR__ . '/../../lib/config.php';
     require_once __DIR__ . '/../../lib/role_auth.php';
+    require_once __DIR__ . '/../../lib/system_context.php';
     
     // Initialize auth instance if database is available
     $auth = null;
@@ -36,26 +37,107 @@ if (!isset($error_message)) {
 }
 $success_message = '';
 
+// Get available years for dropdown
+$available_years = [];
+$current_active_year = null;
+$systemContext = null;
+
+if ($db !== null) {
+    try {
+        // Initialize system context
+        $systemContext = new SystemContext($db);
+        
+        // Get all available years
+        $available_years = $systemContext->getAllTahun();
+        
+        // Get current active year
+        $current_active_year = $systemContext->getActiveTahun();
+    } catch (Exception $e) {
+        error_log("Error getting years: " . $e->getMessage());
+    }
+}
+
+// Check for remember me cookies
+$remembered_username = $_COOKIE['simfoni_remember_username'] ?? '';
+$remembered_password = $_COOKIE['simfoni_remember_password'] ?? '';
+$remember_me_checked = !empty($remembered_username) && !empty($remembered_password);
+
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
+    $selected_year_id = intval($_POST['tahun_id'] ?? 0);
+    $remember_me = isset($_POST['remember_me']) && $_POST['remember_me'] === '1';
     
     // Debug logging
-    error_log("LOGIN ATTEMPT: username=$username, auth_available=" . ($auth ? 'yes' : 'no') . ", db_available=" . ($db ? 'yes' : 'no'));
+    error_log("LOGIN ATTEMPT: username=$username, selected_year_id=$selected_year_id, remember_me=" . ($remember_me ? 'yes' : 'no') . ", auth_available=" . ($auth ? 'yes' : 'no') . ", db_available=" . ($db ? 'yes' : 'no'));
     
     if (empty($username) || empty($password)) {
         $error_message = 'Username dan password harus diisi.';
         error_log("LOGIN ERROR: Empty credentials");
+    } elseif ($selected_year_id <= 0) {
+        $error_message = 'Silakan pilih tahun yang valid.';
+        error_log("LOGIN ERROR: Invalid year selected");
     } elseif ($auth === null) {
         $error_message = 'Terjadi kesalahan sistem. Database tidak tersedia.';
         error_log("LOGIN ERROR: Auth is null");
     } else {
         try {
+            // First, update the active year if different from current
+            if ($selected_year_id != ($current_active_year['id'] ?? 0)) {
+                if ($systemContext && $systemContext->setActiveTahun($selected_year_id)) {
+                    error_log("LOGIN: Updated active year to ID: $selected_year_id");
+                } else {
+                    error_log("LOGIN ERROR: Failed to update active year to ID: $selected_year_id");
+                    $error_message = 'Gagal mengupdate tahun aktif. Silakan coba lagi.';
+                    return;
+                }
+            }
+            
             $result = $auth->login($username, $password);
             
             if ($result && isset($result['success']) && $result['success']) {
-                error_log("LOGIN: Successful login for user: $username");
+                error_log("LOGIN: Successful login for user: $username with year: $selected_year_id");
+                
+                // Handle remember me functionality
+                if ($remember_me) {
+                    // Set cookies for 30 days
+                    $cookie_expiry = time() + (30 * 24 * 60 * 60); // 30 days
+                    
+                    // Use secure cookies with httponly flag
+                    setcookie('simfoni_remember_username', $username, [
+                        'expires' => $cookie_expiry,
+                        'path' => '/simfoni/',
+                        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+                        'httponly' => true,
+                        'samesite' => 'Lax'
+                    ]);
+                    
+                    // For password, use base64 encoding (not recommended for production)
+                    // In production, consider using a secure token-based approach
+                    setcookie('simfoni_remember_password', base64_encode($password), [
+                        'expires' => $cookie_expiry,
+                        'path' => '/simfoni/',
+                        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+                        'httponly' => true,
+                        'samesite' => 'Lax'
+                    ]);
+                    
+                    error_log("LOGIN: Remember me cookies set for user: $username");
+                } else {
+                    // Clear remember me cookies if not checked
+                    setcookie('simfoni_remember_username', '', [
+                        'expires' => time() - 3600,
+                        'path' => '/simfoni/'
+                    ]);
+                    setcookie('simfoni_remember_password', '', [
+                        'expires' => time() - 3600,
+                        'path' => '/simfoni/'
+                    ]);
+                }
+                
+                // Store selected year in session for user context
+                $_SESSION['user_selected_year_id'] = $selected_year_id;
                 
                 // Check if headers already sent
                 if (headers_sent($file, $line)) {
@@ -138,54 +220,91 @@ if (isset($_GET['error'])) {
 }
 
 .login-header {
-    padding: 1.5rem 2rem 1rem;
+    padding: 1.5rem 2rem 1rem; /* Increased bottom padding from 0.5rem to 1rem */
     text-align: center;
-    background: transparent;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 24px 24px 0 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
 }
 
 .login-logo {
     width: 60px;
     height: 60px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid rgba(255, 255, 255, 0.8);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 0 auto 1rem;
-    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    box-shadow: 
+        0 10px 30px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
     animation: float 3s ease-in-out infinite;
+    backdrop-filter: blur(10px);
 }
 
 .login-logo i {
     font-size: 2rem;
-    color: white;
+    color: #667eea;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .login-header h4 {
-    color: #2d3748;
+    color: white;
     font-weight: 700;
     margin-bottom: 0.3rem;
     font-size: 1.5rem;
+    position: relative;
+    z-index: 2;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    letter-spacing: -0.02em;
 }
 
 .login-header p {
-    color: #718096;
+    color: rgba(255, 255, 255, 0.95);
     margin: 0;
     font-size: 0.95rem;
+    position: relative;
+    z-index: 2;
+    font-weight: 400;
+    line-height: 1.4;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .login-body {
-    padding: 0 2rem 1.5rem;
+    padding: 1.5rem 2rem 1rem; /* Increased top padding from 0 to 1.5rem for more space from header */
 }
 
 .form-group {
-    margin-bottom: 1rem;
+    margin-bottom: 1rem; /* Increased back from 0.75rem to 1rem for better spacing */
     position: relative;
+}
+
+.form-group:first-of-type {
+    margin-top: 0.5rem; /* Add extra space for first form group */
 }
 
 .form-label {
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.3rem; /* Reduced from 0.5rem */
     color: #4a5568;
     font-weight: 600;
     font-size: 0.9rem;
@@ -193,7 +312,7 @@ if (isset($_GET['error'])) {
 
 .form-input {
     width: 100%;
-    padding: 0.8rem 1rem;
+    padding: 0.7rem 1rem; /* Reduced from 0.8rem 1rem */
     border: 2px solid #e2e8f0;
     border-radius: 16px;
     background: #f8fafc;
@@ -214,17 +333,97 @@ if (isset($_GET['error'])) {
     color: #a0aec0;
 }
 
+/* Select dropdown specific styling */
+.form-input select {
+    cursor: pointer;
+}
+
+.form-input option {
+    padding: 0.5rem;
+    background: white;
+    color: #2d3748;
+}
+
+/* Remember Me Checkbox Styling */
+.form-check-group {
+    margin: 1rem 0; /* Reduced from 1.5rem 0 */
+}
+
+.form-check-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #4a5568;
+    user-select: none;
+    position: relative;
+}
+
+.form-checkbox {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: relative;
+    height: 20px;
+    width: 20px;
+    background-color: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 6px;
+    margin-right: 12px;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.form-check-label:hover .checkmark {
+    border-color: #667eea;
+    background-color: #edf2f7;
+}
+
+.form-checkbox:checked ~ .checkmark {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+    left: 6px;
+    top: 2px;
+    width: 6px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.form-checkbox:checked ~ .checkmark:after {
+    display: block;
+}
+
+.form-checkbox:disabled ~ .checkmark {
+    background-color: #f7fafc;
+    border-color: #e2e8f0;
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .btn-login {
     width: 100%;
-    padding: 1rem;
+    padding: 0.75rem;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border: none;
-    border-radius: 16px;
+    border-radius: 12px;
     color: white;
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 600;
     transition: all 0.3s ease;
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
     position: relative;
     overflow: hidden;
 }
@@ -369,11 +568,11 @@ if (isset($_GET['error'])) {
     }
     
     .login-header {
-        padding: 1.2rem 1.5rem 0.8rem;
+        padding: 1.2rem 1.5rem 1rem; /* Adjusted for mobile with consistent spacing */
     }
     
     .login-body {
-        padding: 0 1.5rem 1.2rem;
+        padding: 1.2rem 1.5rem 1rem; /* Consistent with header spacing */
     }
     
     .login-logo {
@@ -434,6 +633,7 @@ if (isset($_GET['error'])) {
                     <label for="username" class="form-label">Username</label>
                     <input type="text" class="form-input" id="username" name="username" 
                            required autocomplete="username" placeholder="Masukkan username Anda"
+                           value="<?= htmlspecialchars($_POST['username'] ?? $remembered_username) ?>"
                            <?= $db === null ? 'disabled' : '' ?>>
                 </div>
 
@@ -441,7 +641,50 @@ if (isset($_GET['error'])) {
                     <label for="password" class="form-label">Password</label>
                     <input type="password" class="form-input" id="password" name="password" 
                            required autocomplete="current-password" placeholder="Masukkan password Anda"
+                           value="<?= htmlspecialchars($_POST['password'] ?? base64_decode($remembered_password)) ?>"
                            <?= $db === null ? 'disabled' : '' ?>>
+                </div>
+
+                <div class="form-group">
+                    <label for="tahun_id" class="form-label">Tahun Evaluasi</label>
+                    <select class="form-input" id="tahun_id" name="tahun_id" required <?= $db === null ? 'disabled' : '' ?>>
+                        <?php if (empty($available_years)): ?>
+                            <option value="">Tidak ada data tahun tersedia</option>
+                        <?php else: ?>
+                            <?php foreach ($available_years as $year): ?>
+                                <?php 
+                                $selected = '';
+                                // Check if there's a posted value (form resubmission after error)
+                                if (isset($_POST['tahun_id']) && $_POST['tahun_id'] == $year['id']) {
+                                    $selected = 'selected';
+                                } elseif (!isset($_POST['tahun_id']) && $year['aktif'] == 1) {
+                                    // Default to active year if no form submission
+                                    $selected = 'selected';
+                                }
+                                ?>
+                                <option value="<?= $year['id'] ?>" <?= $selected ?>>
+                                    <?= htmlspecialchars($year['nama_tahun']) ?>
+                                    <?= ($year['aktif'] == 1) ? ' (Aktif)' : '' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </select>
+                </div>
+
+                <div class="form-group form-check-group">
+                    <label class="form-check-label">
+                        <input type="checkbox" class="form-checkbox" id="remember_me" name="remember_me" value="1" 
+                               <?php 
+                               // Check if form was submitted with remember_me checked, or if cookies exist
+                               $is_checked = isset($_POST['remember_me']) ? 
+                                           ($_POST['remember_me'] === '1') : 
+                                           $remember_me_checked;
+                               echo $is_checked ? 'checked' : '';
+                               ?> 
+                               <?= $db === null ? 'disabled' : '' ?>>
+                        <span class="checkmark"></span>
+                        Ingat username dan password
+                    </label>
                 </div>
 
                 <div class="form-group">
@@ -473,14 +716,42 @@ setTimeout(function() {
 document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
     const submitBtn = loginForm.querySelector('button[type="submit"]');
+    const usernameField = document.getElementById('username');
+    const passwordField = document.getElementById('password');
+    const rememberMeCheckbox = document.getElementById('remember_me');
+    
+    // Auto-fill functionality if remember me data exists
+    if (usernameField.value && passwordField.value && rememberMeCheckbox.checked) {
+        console.log('Remember me data loaded');
+    }
+    
+    // Handle remember me checkbox change
+    rememberMeCheckbox.addEventListener('change', function() {
+        if (!this.checked) {
+            // If unchecked, warn user that saved data will be cleared
+            if (usernameField.value || passwordField.value) {
+                const confirmClear = confirm('Apakah Anda yakin ingin menghapus data yang tersimpan?');
+                if (!confirmClear) {
+                    this.checked = true;
+                }
+            }
+        }
+    });
     
     loginForm.addEventListener('submit', function(e) {
-        const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value;
+        const username = usernameField.value.trim();
+        const password = passwordField.value;
+        const tahunId = document.getElementById('tahun_id').value;
         
         if (!username || !password) {
             e.preventDefault();
             alert('Username dan password harus diisi.');
+            return;
+        }
+        
+        if (!tahunId) {
+            e.preventDefault();
+            alert('Silakan pilih tahun evaluasi.');
             return;
         }
         

@@ -5,7 +5,7 @@
  * Handles DataTable initialization, CRUD operations, dan form validation.
  * 
  * @filename    masterTahun.js
- * @description Master Tahun management dengan jQuery dan DataTables
+ * @description Master Tahun management dengan jQuery dan DataTables + SweetAlert2
  * @author      Syams
  * @created     August 11, 2025
  * @license     SIMFONI Dual License (GPL v3 / Commercial)
@@ -14,6 +14,19 @@
  */
 
 $(document).ready(function() {
+    // SweetAlert2 Toast Configuration
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer)
+            toast.addEventListener('mouseleave', Swal.resumeTimer)
+        }
+    });
+
     // Initialize DataTable
     $('#tabelTahun').DataTable({
         responsive: true,
@@ -63,7 +76,12 @@ $(document).ready(function() {
         e.preventDefault();
         let nama_tahun = $('#tahunInput').val();
         if (!/^\d{4}$/.test(nama_tahun)) {
-            alert('Tahun harus berupa 4 digit angka.');
+            Swal.fire({
+                icon: 'error',
+                title: 'Format Tahun Salah!',
+                text: 'Tahun harus berupa 4 digit angka.',
+                confirmButtonColor: '#dc3545'
+            });
             return;
         }
         $('#btnSimpanTahun').prop('disabled', true);
@@ -74,54 +92,125 @@ $(document).ready(function() {
             $('#loadingSpinner').addClass('d-none');
             if (res.success) {
                 $('#modalTahun').modal('hide');
-                setTimeout(() => location.reload(), 500);
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Data tahun berhasil disimpan!'
+                });
+                setTimeout(() => location.reload(), 1500);
             } else {
-                alert(res.msg);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menyimpan!',
+                    text: res.msg,
+                    confirmButtonColor: '#dc3545'
+                });
             }
         }, 'json').fail(function(jqXHR, textStatus, errorThrown) {
             $('#btnSimpanTahun').prop('disabled', false);
             $('#loadingSpinner').addClass('d-none');
-            alert('Request failed: ' + textStatus + ', ' + errorThrown);
+            Swal.fire({
+                icon: 'error',
+                title: 'Request Failed!',
+                text: 'Request failed: ' + textStatus + ', ' + errorThrown,
+                confirmButtonColor: '#dc3545'
+            });
         });
     });
 
     // Hapus Tahun
     $(document).on('click', '.btnDelete', function() {
         let id = $(this).data('id');
-        $('#confirmModalTitle').text('Konfirmasi Hapus');
-        $('#confirmModalMessage').text('Yakin hapus tahun ini?');
-        $('#btnConfirmAction').off('click').on('click', function() {
-            $.post('page/master/masterTahun.php', {action: 'delete', id: id}, function(res) {
-                if (res.success) {
-                    $('#confirmModal').modal('hide');
-                    location.reload();
-                } else {
-                    alert(res.msg);
-                }
-            }, 'json').fail(function(jqXHR, textStatus, errorThrown) {
-                alert('Request failed: ' + textStatus + ', ' + errorThrown);
-            });
+        
+        Swal.fire({
+            title: 'Hapus Tahun?',
+            text: 'Yakin hapus tahun ini? Data yang terhapus tidak dapat dikembalikan!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal',
+            focusCancel: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('page/master/masterTahun.php', {action: 'delete', id: id}, function(res) {
+                    if (res.success) {
+                        Toast.fire({
+                            icon: 'success',
+                            title: 'Tahun berhasil dihapus!'
+                        });
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal Menghapus!',
+                            text: res.msg,
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                }, 'json').fail(function(jqXHR, textStatus, errorThrown) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Request Failed!',
+                        text: 'Request failed: ' + textStatus + ', ' + errorThrown,
+                        confirmButtonColor: '#dc3545'
+                    });
+                });
+            }
         });
-        $('#confirmModal').modal('show');
     });
 
     // Aktifkan Tahun
     $(document).on('click', '.btnAktifkan', function() {
         let id = $(this).data('id');
-        $('#confirmModalTitle').text('Konfirmasi Aktifkan');
-        $('#confirmModalMessage').html('Aktifkan tahun ini? Tahun aktif lain otomatis nonaktif!<br/>Mengubah tahun aktif sebaiknya jika pergantian tahun <br/>karena akan menonaktifkan jawdal pada tahun ybs!');
-        $('#btnConfirmAction').off('click').on('click', function() {
-            $.post('page/master/masterTahun.php', {action: 'aktifkan', id: id}, function(res) {
-                if (res.success) {
-                    $('#confirmModal').modal('hide');
-                    location.reload();
-                } else {
-                    alert(res.msg);
-                }
-            }, 'json').fail(function(jqXHR, textStatus, errorThrown) {
-                alert('Request failed: ' + textStatus + ', ' + errorThrown);
-            });
+        
+        Swal.fire({
+            title: 'Aktifkan Tahun?',
+            html: `
+                <div style="text-align: left; line-height: 1.6;">
+                    Aktifkan tahun ini?
+                    <br><br>
+                    <span style="color: #ffc107; font-weight: bold;">⚠️ PERHATIAN:</span>
+                    <ul class="text-left mt-2" style="display: inline-block;">
+                        <li>Tahun aktif lain akan otomatis dinonaktifkan</li>
+                        <li>Jadwal evaluasi tahun sebelumnya akan dinonaktifkan</li>
+                        <li>Sebaiknya dilakukan saat pergantian tahun</li>
+                    </ul>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Aktifkan!',
+            cancelButtonText: 'Batal',
+            focusCancel: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('page/master/masterTahun.php', {action: 'aktifkan', id: id}, function(res) {
+                    if (res.success) {
+                        Toast.fire({
+                            icon: 'success',
+                            title: 'Tahun berhasil diaktifkan!'
+                        });
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal Mengaktifkan!',
+                            text: res.msg,
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                }, 'json').fail(function(jqXHR, textStatus, errorThrown) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Request Failed!',
+                        text: 'Request failed: ' + textStatus + ', ' + errorThrown,
+                        confirmButtonColor: '#dc3545'
+                    });
+                });
+            }
         });
-        $('#confirmModal').modal('show');
     });
 });

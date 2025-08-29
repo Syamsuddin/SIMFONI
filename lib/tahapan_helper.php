@@ -192,49 +192,6 @@ function getPreviousTahapan($current_tahapan_id) {
 }
 
 /**
- * Generate breadcrumb untuk workflow tahapan
- */
-function generateWorkflowBreadcrumb($current_tahapan_id) {
-    $all_tahapan = getAllActiveTahapan();
-    $current = getTahapanById($current_tahapan_id);
-    
-    if (!$current) {
-        return '';
-    }
-    
-    $breadcrumb = '<nav aria-label="Workflow Breadcrumb">';
-    $breadcrumb .= '<ol class="breadcrumb">';
-    
-    foreach ($all_tahapan as $index => $tahapan) {
-        $is_current = ($tahapan['id'] == $current_tahapan_id);
-        $is_completed = ($tahapan['urutan'] < $current['urutan']);
-        
-        $class = 'breadcrumb-item';
-        if ($is_current) {
-            $class .= ' active';
-        }
-        
-        $breadcrumb .= '<li class="' . $class . '">';
-        
-        if ($is_completed) {
-            $breadcrumb .= '<i class="material-icons text-success me-1" style="font-size: 16px;">check_circle</i>';
-        } elseif ($is_current) {
-            $breadcrumb .= '<i class="material-icons text-' . $tahapan['color_theme'] . ' me-1" style="font-size: 16px;">' . $tahapan['icon'] . '</i>';
-        } else {
-            $breadcrumb .= '<i class="material-icons text-muted me-1" style="font-size: 16px;">radio_button_unchecked</i>';
-        }
-        
-        $breadcrumb .= htmlspecialchars($tahapan['nama_tahapan']);
-        $breadcrumb .= '</li>';
-    }
-    
-    $breadcrumb .= '</ol>';
-    $breadcrumb .= '</nav>';
-    
-    return $breadcrumb;
-}
-
-/**
  * Cek permission untuk tahapan tertentu
  */
 function checkTahapanPermissions($tahapan_id, $permission_type) {

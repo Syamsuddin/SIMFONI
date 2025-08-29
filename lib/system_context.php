@@ -37,6 +37,45 @@ class SystemContext {
     }
     
     /**
+     * Set a specific year as active
+     */
+    public function setActiveTahun($tahun_id) {
+        try {
+            // First, deactivate all years
+            $stmt = $this->conn->prepare("UPDATE tahun SET aktif = 0");
+            $stmt->execute();
+            
+            // Then activate the specified year
+            $stmt = $this->conn->prepare("UPDATE tahun SET aktif = 1 WHERE id = ?");
+            $stmt->execute([$tahun_id]);
+            
+            // Clear cached context to force refresh
+            if (isset($_SESSION['system_context'])) {
+                unset($_SESSION['system_context']);
+            }
+            
+            return true;
+        } catch (Exception $e) {
+            error_log("Error setting active tahun: " . $e->getMessage());
+            return false;
+        }
+    }
+    
+    /**
+     * Get all available years
+     */
+    public function getAllTahun() {
+        try {
+            $stmt = $this->conn->prepare("SELECT id, nama_tahun, aktif FROM tahun ORDER BY nama_tahun DESC");
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e) {
+            error_log("Error getting all tahun: " . $e->getMessage());
+            return [];
+        }
+    }
+    
+    /**
      * Get current active evaluation phase based on current date
      */
     public function getActiveTahapan($tahun_id = null) {
@@ -194,6 +233,20 @@ function refreshSystemContext() {
     
     // Get fresh context
     return getSystemContext();
+}
+
+/**
+ * Helper function to get user selected year from session
+ */
+function getUserSelectedYear() {
+    return $_SESSION['user_selected_year_id'] ?? null;
+}
+
+/**
+ * Helper function to set user selected year in session
+ */
+function setUserSelectedYear($year_id) {
+    $_SESSION['user_selected_year_id'] = $year_id;
 }
 
 /**

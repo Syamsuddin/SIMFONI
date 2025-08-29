@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Profile Photo URL - SIMFONI</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-item { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        img { max-width: 150px; height: 150px; object-fit: cover; border-radius: 50%; }
+    </style>
+</head>
+<body>
+    <h1>Test Profile Photo URL Access</h1>
+    
+    <div class="test-item">
+        <h3>Test 1: Direct URL Access</h3>
+        <p>Testing: <a href="/simfoni/uploads/profile_photos/profile_6_1755527363.jpg" target="_blank">/simfoni/uploads/profile_photos/profile_6_1755527363.jpg</a></p>
+        <img src="/simfoni/uploads/profile_photos/profile_6_1755527363.jpg" alt="Direct URL Test" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <div style="display: none; color: red;">❌ Image failed to load via direct URL</div>
+    </div>
+    
+    <div class="test-item">
+        <h3>Test 2: Relative URL Access</h3>
+        <p>Testing: <a href="uploads/profile_photos/profile_6_1755527363.jpg" target="_blank">uploads/profile_photos/profile_6_1755527363.jpg</a></p>
+        <img src="uploads/profile_photos/profile_6_1755527363.jpg" alt="Relative URL Test" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <div style="display: none; color: red;">❌ Image failed to load via relative URL</div>
+    </div>
+    
+    <div class="test-item">
+        <h3>Test 3: Full URL Access</h3>
+        <p>Testing: <a href="http://localhost:8888/simfoni/uploads/profile_photos/profile_6_1755527363.jpg" target="_blank">http://localhost:8888/simfoni/uploads/profile_photos/profile_6_1755527363.jpg</a></p>
+        <img src="http://localhost:8888/simfoni/uploads/profile_photos/profile_6_1755527363.jpg" alt="Full URL Test" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <div style="display: none; color: red;">❌ Image failed to load via full URL</div>
+    </div>
+
+    <div class="test-item">
+        <h3>Test 4: Profile Card Style Test</h3>
+        <div style="text-align: center;">
+            <div style="width: 120px; height: 120px; margin: 0 auto; border: 4px solid #e9ecef; border-radius: 50%; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                <img src="/simfoni/uploads/profile_photos/profile_6_1755527363.jpg" 
+                     alt="Profile Card Style Test" 
+                     style="width: 100%; height: 100%; object-fit: cover;"
+                     onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\'width: 120px; height: 120px; background: linear-gradient(135deg, #007bff, #0056b3); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; font-weight: bold; border-radius: 50%;\'>SY</div>';">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test if images loaded successfully
+        window.addEventListener('load', function() {
+            const images = document.querySelectorAll('img');
+            let loadedCount = 0;
+            let totalImages = images.length;
+            
+            images.forEach(function(img) {
+                if (img.complete && img.naturalWidth > 0) {
+                    loadedCount++;
+                }
+            });
+            
+            console.log(`Images loaded: ${loadedCount}/${totalImages}`);
+            
+            if (loadedCount === 0) {
+                document.body.insertAdjacentHTML('afterbegin', 
+                    '<div style="background: #f8d7da; padding: 15px; margin: 10px 0; border: 1px solid #f5c6cb; border-radius: 5px;">' +
+                    '<h3>⚠️ No images loaded successfully</h3>' +
+                    '<p>This indicates there might be an issue with the file path or server configuration.</p>' +
+                    '</div>'
+                );
+            } else {
+                document.body.insertAdjacentHTML('afterbegin', 
+                    '<div style="background: #d4edda; padding: 15px; margin: 10px 0; border: 1px solid #c3e6cb; border-radius: 5px;">' +
+                    '<h3>✅ Some images loaded successfully</h3>' +
+                    '<p>Images loaded: ' + loadedCount + '/' + totalImages + '</p>' +
+                    '</div>'
+                );
+            }
+        });
+    </script>
+</body>
+</html>

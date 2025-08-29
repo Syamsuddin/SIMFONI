@@ -31,12 +31,16 @@ if ($db !== null) {
         // Get all users with Auditor level ONLY (exclude admin and other levels)
         try {
             $sql = "SELECT u.id, u.username, u.nama_lengkap, u.status, 
-                           u.created_at, u.updated_at, l.nama_level
+                           u.created_at, u.updated_at, l.nama_level,
+                           COUNT(DISTINCT uoa.opd_id) as jumlah_tugas_opd
                     FROM users u 
                     JOIN levels l ON u.level_id = l.id 
+                    LEFT JOIN user_opd_assignments uoa ON u.id = uoa.user_id 
+                                                       AND uoa.role_in_opd = 'auditor'
                     WHERE l.nama_level = 'auditor' 
                           AND u.status = 'aktif'
                           AND l.nama_level NOT IN ('admin', 'super_admin')
+                    GROUP BY u.id, u.username, u.nama_lengkap, u.status, u.created_at, u.updated_at, l.nama_level
                     ORDER BY u.nama_lengkap ASC";
             
             $stmt = $db->prepare($sql);
@@ -62,7 +66,7 @@ if ($db !== null) {
                         LEFT JOIN users u ON uoa.user_id = u.id 
                                            AND u.status = 'aktif'
                         GROUP BY o.id, o.nama_opd, o.singkatan
-                        ORDER BY o.nama_opd ASC";
+                        ORDER BY o.id ASC";
             
             $stmt_opd = $db->prepare($sql_opd);
             $stmt_opd->execute();
@@ -380,11 +384,12 @@ if (!$is_authenticated) {
                             <thead>
                                 <tr>
                                     <th width="5%">No</th>
-                                    <th width="18%">Username</th>
-                                    <th width="25%">Nama Lengkap</th>
+                                    <th width="15%">Username</th>
+                                    <th width="20%">Nama Lengkap</th>
                                     <th width="12%">Level</th>
                                     <th width="12%">Status</th>
-                                    <th width="28%">Aksi</th>
+                                    <th width="12%">Penugasan</th>
+                                    <th width="24%">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -413,6 +418,26 @@ if (!$is_authenticated) {
                                             <span class="status-badge status-inactive">
                                                 <i class="bi bi-x-circle me-1"></i>Tidak Aktif
                                             </span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <?php 
+                                        $jumlah_tugas = intval($auditor['jumlah_tugas_opd']);
+                                        if ($jumlah_tugas > 0): 
+                                        ?>
+                                            <button type="button" class="btn btn-success btn-sm" 
+                                                    onclick="showAuditorAssignments(<?= $auditor['id'] ?>, '<?= htmlspecialchars($auditor['nama_lengkap']) ?>')"
+                                                    title="Lihat Penugasan OPD">
+                                                <i class="bi bi-building me-1"></i>
+                                                <?= $jumlah_tugas ?> OPD
+                                            </button>
+                                        <?php else: ?>
+                                            <button type="button" class="btn btn-secondary btn-sm" 
+                                                    onclick="showAuditorAssignments(<?= $auditor['id'] ?>, '<?= htmlspecialchars($auditor['nama_lengkap']) ?>')"
+                                                    title="Belum ada penugasan OPD">
+                                                <i class="bi bi-dash me-1"></i>
+                                                0 OPD
+                                            </button>
                                         <?php endif; ?>
                                     </td>
                                     <td>
@@ -545,10 +570,10 @@ if (!$is_authenticated) {
                                 </p>
                             </div>
                             <div class="col-md-4 text-end">
-                                <button class="btn btn-primary">
+                                <a href="?page=b0w3cpvm&default_level=auditor" class="btn btn-primary">
                                     <i class="bi bi-plus-circle me-2"></i>
                                     Tambah Auditor
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>

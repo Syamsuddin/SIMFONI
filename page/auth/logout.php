@@ -37,6 +37,29 @@ if (isset($auth) && $auth !== null) {
     $result = $auth->logout();
 }
 
+// Clear remember me cookies if they exist and clear_cookies parameter is set
+$clear_cookies = isset($_GET['clear_cookies']) && $_GET['clear_cookies'] === '1';
+
+if ($clear_cookies && (isset($_COOKIE['simfoni_remember_username']) || isset($_COOKIE['simfoni_remember_password']))) {
+    setcookie('simfoni_remember_username', '', [
+        'expires' => time() - 3600,
+        'path' => '/simfoni/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    
+    setcookie('simfoni_remember_password', '', [
+        'expires' => time() - 3600,
+        'path' => '/simfoni/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    
+    error_log("LOGOUT: Remember me cookies cleared");
+}
+
 // Clean any previous output and redirect
 ob_clean();
 

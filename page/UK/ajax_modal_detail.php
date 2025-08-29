@@ -11,22 +11,29 @@
  * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
  */
 
-// No header/footer for AJAX response
-require_once __DIR__ . '/../../lib/config.php';
-require_once __DIR__ . '/../../lib/role_auth.php';
+// Start session if not already started
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 // Set JSON header
 header('Content-Type: application/json');
 
 try {
-    // Check if user is admin (level_id = 1)
+    // Include required files
+    require_once __DIR__ . '/../../lib/config.php';
+    require_once __DIR__ . '/../../lib/role_auth.php';
+    require_once __DIR__ . '/../../lib/system_context.php';
+    
+    // Check if user session exists
     if (!isset($_SESSION['user_context'])) {
         http_response_code(401);
         echo json_encode(['error' => 'Session tidak ditemukan. Silakan login ulang.']);
         exit;
     }
     
-    if ($_SESSION['user_context']['level_id'] !== 1) {
+    // Check if user is admin (level_id = 1)
+    if (!isset($_SESSION['user_context']['level_id']) || $_SESSION['user_context']['level_id'] !== 1) {
         http_response_code(403);
         echo json_encode(['error' => 'Akses ditolak. Hanya admin yang dapat mengakses halaman ini.']);
         exit;
@@ -41,7 +48,7 @@ try {
     }
     
     // Check database connection
-    if (!$db) {
+    if (!isset($db) || !$db) {
         throw new Exception('Koneksi database tidak tersedia');
     }
     

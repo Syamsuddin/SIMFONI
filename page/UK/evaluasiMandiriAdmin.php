@@ -82,6 +82,28 @@ $opdData = $stmt->fetchAll(PDO::FETCH_ASSOC);
     font-weight: bold;
     font-size: 12px;
 }
+
+/* Custom background colors for progress circles */
+.bg-yellow {
+    background-color: #ffc107 !important; /* Kuning untuk 0% < x <= 25% */
+}
+
+.bg-orange {
+    background-color: #fd7e14 !important; /* Orange untuk 25% < x <= 50% */
+}
+
+.bg-light-blue {
+    background-color: #17a2b8 !important; /* Biru muda untuk 50% < x <= 75% */
+}
+
+.bg-green {
+    background-color: #28a745 !important; /* Hijau untuk 75% < x <= 100% */
+}
+
+.bg-red {
+    background-color: #dc3545 !important; /* Merah untuk 0% */
+}
+
 .modal-dialog-xl {
     max-width: 90%;
 }
@@ -139,10 +161,19 @@ $opdData = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 $no = 1;
                 foreach ($opdData as $opd): 
                     $persentase = $opd['persentase'] ?? 0;
-                    $statusClass = 'bg-danger';
-                    if ($persentase >= 80) $statusClass = 'bg-success';
-                    elseif ($persentase >= 60) $statusClass = 'bg-warning';
-                    elseif ($persentase >= 40) $statusClass = 'bg-info';
+                    
+                    // Logika warna berdasarkan persentase
+                    if ($persentase > 75 && $persentase <= 100) {
+                        $statusClass = 'bg-green';        // Hijau untuk >75% - 100%
+                    } elseif ($persentase > 50 && $persentase <= 75) {
+                        $statusClass = 'bg-light-blue';   // Biru muda untuk >50% - 75%
+                    } elseif ($persentase > 25 && $persentase <= 50) {
+                        $statusClass = 'bg-orange';       // Orange untuk >25% - 50%
+                    } elseif ($persentase > 0 && $persentase <= 25) {
+                        $statusClass = 'bg-yellow';       // Kuning untuk >0% - 25%
+                    } else {
+                        $statusClass = 'bg-red';          // Merah untuk 0%
+                    }
                 ?>
                 <tr>
                     <td><?= $no++ ?></td>
@@ -219,34 +250,73 @@ function showDetail(opdId, opdNama) {
         '<p class="mt-2">Memuat data...</p>' +
         '</div>';
     
-    // Load detail data via AJAX
-    const ajaxUrl = '/simfoni/page/UK/ajax_modal_detail.php?opd_id=' + opdId + '&tahun_id=<?= $tahunId ?>';
+    // Try different possible paths for AJAX
+    const possiblePaths = [
+        '/simfoni/page/UK/ajax_modal_detail.php?opd_id=' + opdId + '&tahun_id=<?= $tahunId ?>',
+        '../UK/ajax_modal_detail.php?opd_id=' + opdId + '&tahun_id=<?= $tahunId ?>',
+        './ajax_modal_detail.php?opd_id=' + opdId + '&tahun_id=<?= $tahunId ?>',
+        'ajax_modal_detail.php?opd_id=' + opdId + '&tahun_id=<?= $tahunId ?>'
+    ];
     
-    fetch(ajaxUrl)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.success) {
-                document.getElementById('detailContent').innerHTML = data.html;
-            } else {
-                document.getElementById('detailContent').innerHTML = 
-                    '<div class="alert alert-warning">' +
-                    '<i class="fas fa-exclamation-triangle me-2"></i>' +
-                    (data.error || 'Terjadi kesalahan saat memuat data.') +
-                    '</div>';
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
+    function tryFetch(pathIndex = 0) {
+        if (pathIndex >= possiblePaths.length) {
             document.getElementById('detailContent').innerHTML = 
                 '<div class="alert alert-danger">' +
                 '<i class="fas fa-exclamation-triangle me-2"></i>' +
-                'Terjadi kesalahan saat memuat data detail: ' + error.message +
+                'Semua path AJAX gagal. Hubungi administrator.' +
                 '</div>';
-        });
+            return;
+        }
+        
+        const ajaxUrl = possiblePaths[pathIndex];
+        
+        fetch(ajaxUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.text();
+            })
+            .then(text => {
+                try {
+                    const data = JSON.parse(text);
+                    if (data.success) {
+                        if (data.html) {
+                            // This is normal response with HTML content
+                            document.getElementById('detailContent').innerHTML = data.html;
+                        } else {
+                            // Fallback for successful response without HTML
+                            document.getElementById('detailContent').innerHTML = 
+                                '<div class="alert alert-info">' +
+                                '<i class="fas fa-info-circle me-2"></i>' +
+                                (data.message || 'Data berhasil dimuat tetapi tidak ada konten untuk ditampilkan.') +
+                                '</div>';
+                        }
+                    } else {
+                        document.getElementById('detailContent').innerHTML = 
+                            '<div class="alert alert-warning">' +
+                            '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                            (data.error || 'Terjadi kesalahan saat memuat data.') +
+                            '</div>';
+                    }
+                } catch (jsonError) {
+                    console.error('JSON Parse Error:', jsonError);
+                    document.getElementById('detailContent').innerHTML = 
+                        '<div class="alert alert-danger">' +
+                        '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                        'Terjadi kesalahan parsing data: ' + jsonError.message +
+                        '<br><small>Raw response: ' + text.substring(0, 300) + '</small>' +
+                        '</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error with path ' + pathIndex + ':', error);
+                // Try next path
+                tryFetch(pathIndex + 1);
+            });
+    }
+    
+    // Start trying paths
+    tryFetch();
 }
 </script>

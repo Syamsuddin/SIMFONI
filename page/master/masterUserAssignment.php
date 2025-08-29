@@ -63,25 +63,46 @@ $opds = $opd_result->fetchAll(PDO::FETCH_ASSOC);
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../inc/css/simfoni.css">
+    <style>
+    /* Master Header Styling */
+    .master-auditor-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+    }
+    </style>
 </head>
 <body>
     <div class="container-fluid mt-3">
         <div class="row">
             <div class="col-12">
                 <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">Master Assignment User</h5>
-                        <div>
-                            <select id="filterTahun" class="form-select" style="width: auto; display: inline-block;">
-                                <?php foreach ($years as $year): ?>
-                                    <option value="<?= $year['id'] ?>" <?= $year['id'] == $current_tahun_id ? 'selected' : '' ?>>
-                                        Tahun <?= $year['tahun'] ?> <?= $year['aktif'] ? '(Aktif)' : '' ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="button" class="btn btn-primary btn-sm ms-2" data-bs-toggle="modal" data-bs-target="#addAssignmentModal">
-                                <i class="fas fa-plus"></i> Tambah Assignment
-                            </button>
+                    <!-- Header Section -->
+                    <div class="master-auditor-header">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <h3 class="mb-2">
+                                    <i class="bi bi-person-workspace me-2"></i>
+                                    Master Assignment User
+                                </h3>
+                                <p class="mb-0">Kelola dan pantau penugasan user untuk evaluasi dalam sistem SIMFONI</p>
+                            </div>
+                            <div class="text-end">
+                                <div class="badge bg-light text-dark fs-6 px-3 py-2">
+                                    <select id="filterTahun" class="form-select form-select-sm d-inline-block me-2" style="width: auto;">
+                                        <?php foreach ($years as $year): ?>
+                                            <option value="<?= $year['id'] ?>" <?= $year['id'] == $current_tahun_id ? 'selected' : '' ?>>
+                                                <?= $year['tahun'] ?> <?= $year['aktif'] ? '(Aktif)' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAssignmentModal">
+                                        <i class="fas fa-plus"></i> Tambah
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="card-body">
