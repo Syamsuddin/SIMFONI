@@ -92,7 +92,7 @@ function renderMenu($conn, $side = 'left', $level = 1, $is_authenticated = false
         if ($side === 'left') {
             return '
             <li class="nav-item">
-                <a class="nav-link" href="?page=w3z8rpqd">
+                <a class="nav-link" href="?route=beranda">
                     <i class="material-icons">home</i> Beranda
                 </a>
             </li>
@@ -105,7 +105,7 @@ function renderMenu($conn, $side = 'left', $level = 1, $is_authenticated = false
             // Right side menu - login button
             return '
             <li class="nav-item">
-                <a class="nav-link btn btn-outline-light mx-2" href="?page=amavcyil">
+                <a class="nav-link btn btn-outline-light mx-2" href="?route=auth/login">
                     <i class="material-icons">login</i> Masuk Sistem
                 </a>
             </li>';
@@ -237,21 +237,21 @@ function renderMenu($conn, $side = 'left', $level = 1, $is_authenticated = false
             if ($level === 1) {
                 // Menu utama (navbar)
                 $html .= "{$indent}<li class=\"nav-item\">\n";
-                if ($menu['label'] === 'Login') {
-                    $html .= "{$indent}    <a class=\"nav-link btn btn-outline-light mx-2\" href=\"?page=" . htmlspecialchars($menu['token']) . "\">" 
-                          . $icon . htmlspecialchars($menu['label']) . "</a>\n";
-                } elseif ($menu['label'] === 'Logout') {
-                    $html .= "{$indent}    <a class=\"nav-link btn btn-outline-danger mx-2\" href=\"?page=" . htmlspecialchars($menu['token']) . "\">" 
+                if ($menu['label'] === 'Login' || $menu['label'] === 'Logout') {
+                    $href = '?route=' . htmlspecialchars(ltrim(preg_replace('#^(\\./)?page/#','', $menu['url'] ?? ''), '/'));
+                    $btnClass = $menu['label'] === 'Logout' ? 'btn btn-outline-danger mx-2' : 'btn btn-outline-light mx-2';
+                    $html .= "{$indent}    <a class=\"nav-link {$btnClass}\" href=\"{$href}\">" 
                           . $icon . htmlspecialchars($menu['label']) . "</a>\n";
                 } else {
-                    $token = $menu['token'] ?? '';
-                    $html .= "{$indent}    <a class=\"nav-link\" href=\"?page=" . htmlspecialchars($token) . "\">" . $icon . htmlspecialchars($menu['label']) . "</a>\n";
+                    $href = '?route=' . htmlspecialchars(ltrim(preg_replace('#^(\\./)?page/#','', $menu['url'] ?? ''), '/'));
+                    $html .= "{$indent}    <a class=\"nav-link\" href=\"{$href}\">" . $icon . htmlspecialchars($menu['label']) . "</a>\n";
                 }
                 $html .= "{$indent}</li>\n";
             } else {
                 // Submenu/dropdown item
                 $html .= "{$indent}<li>\n";
-                $html .= "{$indent}    <a class=\"dropdown-item\" href=\"?page=" . htmlspecialchars($menu['token']) . "\">" . $icon . htmlspecialchars($menu['label']) . "</a>\n";
+                $href = '?route=' . htmlspecialchars(ltrim(preg_replace('#^(\\./)?page/#','', $menu['url'] ?? ''), '/'));
+                $html .= "{$indent}    <a class=\"dropdown-item\" href=\"{$href}\">" . $icon . htmlspecialchars($menu['label']) . "</a>\n";
                 $html .= "{$indent}</li>\n";
             }
         }
