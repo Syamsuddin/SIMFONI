@@ -1,50 +1,57 @@
 # SIMFONI System Routing Documentation
 
 ## Overview
-SIMFONI implements a token-based routing system that provides secure navigation and access control. The system uses unique tokens mapped to specific file paths stored in the database, ensuring that only authorized users can access specific modules.
+SIMFONI kini mendukung dua mode routing: (1) routing PHP native modular berbasis path (baru) dan (2) routing token berbasis database (lama) sebagai fallback untuk kompatibilitas.
 
 ## Routing Architecture
 
 ### Main Entry Point
-The routing system begins with `index.php`, which serves as the single entry point for the application:
+Entry point `index.php` membaca parameter route modular terlebih dahulu, lalu fallback ke token lama:
 
 ```php
-// index.php
-$page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
-$token = empty($page) ? 'w3z8rpqd' : $page;  // Default to beranda if no page specified
-$modurl = './page/' . show($token);          // Get file path from token
+// index.php (ringkasan)
+$route = $_GET['route'] ?? $_GET['r'] ?? $_GET['path'] ?? null;
+$modurl = $route ? resolveRoute($route) : null;
+if ($modurl === null) {
+  $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
+  $token = empty($page) ? 'w3z8rpqd' : $page;
+  $resolved = show($token);
+  $modurl = $resolved ? (__DIR__ . '/page/' . $resolved) : null;
+}
 ```
 
-### Core Routing Function
-The `show($token)` function in `lib/lib.php` retrieves the file path from the database:
+### Core Routing Functions
+- resolveRoute(route): memetakan path modular ke file PHP di folder ./page dengan validasi keamanan.
+- show(token): tetap tersedia untuk mode token lama.
 
 ```php
-function show($token) {
-    global $conn, $db;
-    $database = $db ?? $conn;
-    
-    // Query the database for the URL associated with the token
-    $sql = "SELECT url FROM menus WHERE token = :token LIMIT 1";
-    $stmt = $database->prepare($sql);
-    $stmt->execute([':token' => $token]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if ($row && !empty($row['url'])) {
-        $file = $row['url'];
-    } else {
-        $file = null;
+function resolveRoute($route) {
+  $route = trim($route ?? '');
+  $route = str_replace('..', '', $route);
+  $route = trim($route, "/\\");
+  $route = preg_replace('/[^A-Za-z0-9_\/\.-]/', '', $route);
+  if ($route === '') { $route = 'beranda'; }
+  $base = __DIR__ . '/page/';
+  $candidates = [
+    $base . $route . (substr($route, -4) === '.php' ? '' : '.php'),
+    $base . $route . '/index.php',
+  ];
+  foreach ($candidates as $file) {
+    if (file_exists($file)) {
+      $real = realpath($file);
+      if ($real !== false && strpos($real, realpath($base)) === 0) return $real;
     }
-    return $file;
+  }
+  return null;
 }
 ```
 
 ## Route Structure
 
 ### Route Format
-- **URL Format**: `?page={token}`
-- **Token Length**: 10 characters (alphanumeric)
-- **Security**: Tokens are stored in the `menus` table and mapped to file paths
-- **Validation**: All routes are validated against the database before inclusion
+- Mode modular (baru): `?route=folder/file` atau `?r=folder/file` atau `?path=folder/file`
+- Mode token (lama): `?page={token}`
+- Semua route dibatasi ke dalam direktori `./page/`
 
 ### Route Resolution Process
 1. User requests a page with a token parameter
@@ -199,9 +206,8 @@ To add a new route to the system:
 ## Performance Considerations
 
 ### Database Queries
-- Each route request performs a database query to validate the token
-- The system uses prepared statements for security and performance
-- Caching mechanisms may be implemented to optimize frequent route lookups
+- Mode modular tidak memerlukan query DB untuk resolve route
+- Mode token tetap menggunakan prepared statements
 
 ### File Inclusion Security
 - All included files are validated to be within the `./page/` directory

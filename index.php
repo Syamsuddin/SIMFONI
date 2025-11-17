@@ -26,12 +26,47 @@ if (!$is_ajax_req) {
     include_once './page/header.php'; // Include header for normal page requests
 }
 
-// Ambil parameter dan sanitasi
-$page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
+// Ambil parameter route modular (baru) atau fallback ke token (lama)
+$route = filter_input(INPUT_GET, 'route', FILTER_SANITIZE_SPECIAL_CHARS);
+if (!$route) { $route = filter_input(INPUT_GET, 'r', FILTER_SANITIZE_SPECIAL_CHARS); }
+if (!$route) { $route = filter_input(INPUT_GET, 'path', FILTER_SANITIZE_SPECIAL_CHARS); }
 
-// Default token untuk beranda jika tidak ada parameter page
-$token = empty($page) ? 'w3z8rpqd' : $page;
-$modurl = './page/' . show($token);
+// Helper untuk resolve route menjadi file PHP di folder ./page
+if (!function_exists('resolveRoute')) {
+    function resolveRoute($route) {
+        $route = trim($route ?? '');
+        $route = str_replace('..', '', $route);
+        $route = trim($route, "/\\");
+        $route = preg_replace('/[^A-Za-z0-9_\/\.-]/', '', $route);
+        if ($route === '') { $route = 'beranda'; }
+        $base = __DIR__ . '/page/';
+        $candidates = [];
+        $candidates[] = $base . $route . (substr($route, -4) === '.php' ? '' : '.php');
+        $candidates[] = $base . $route . '/index.php';
+        foreach ($candidates as $file) {
+            if (file_exists($file)) {
+                $real = realpath($file);
+                if ($real !== false && strpos($real, realpath($base)) === 0) {
+                    return $real;
+                }
+            }
+        }
+        return null;
+    }
+}
+
+$modurl = null;
+if (!empty($route)) {
+    $modurl = resolveRoute($route);
+}
+
+if ($modurl === null) {
+    // Fallback: routing lama berbasis token menu (DB)
+    $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
+    $token = empty($page) ? 'w3z8rpqd' : $page;
+    $resolved = show($token);
+    $modurl = ($resolved) ? (__DIR__ . '/page/' . $resolved) : null;
+}
 
 // Log user activity if authenticated
 if (isset($auth) && $auth->isAuthenticated()) {
@@ -39,11 +74,11 @@ if (isset($auth) && $auth->isAuthenticated()) {
 }
 
 // Validasi agar hanya file di folder ./page/ yang bisa di-include
-if ($modurl && is_string($modurl) && strpos($modurl, './page/') === 0 && file_exists($modurl)) {
+if ($modurl && is_string($modurl) && file_exists($modurl)) {
     include $modurl; // Include the requested page
 } else {
-    // Fallback: 404 (mapping juga lewat show())
-    include './page/404.php';
+    // Fallback: 404
+    include __DIR__ . '/page/404.php';
 }
 
 if (!$is_ajax_req) {
