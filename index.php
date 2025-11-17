@@ -56,17 +56,9 @@ if (!function_exists('resolveRoute')) {
 }
 
 $modurl = null;
-if (!empty($route)) {
-    $modurl = resolveRoute($route);
-}
-
-if ($modurl === null) {
-    // Fallback: routing lama berbasis token menu (DB)
-    $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
-    $token = empty($page) ? 'w3z8rpqd' : $page;
-    $resolved = show($token);
-    $modurl = ($resolved) ? (__DIR__ . '/page/' . $resolved) : null;
-}
+// Default ke beranda jika tidak ada route
+if (empty($route)) { $route = 'beranda'; }
+$modurl = resolveRoute($route);
 
 // Log user activity if authenticated
 if (isset($auth) && $auth->isAuthenticated()) {

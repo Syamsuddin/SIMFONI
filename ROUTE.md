@@ -1,28 +1,21 @@
 # SIMFONI System Routing Documentation
 
 ## Overview
-SIMFONI kini mendukung dua mode routing: (1) routing PHP native modular berbasis path (baru) dan (2) routing token berbasis database (lama) sebagai fallback untuk kompatibilitas.
+SIMFONI kini menggunakan routing PHP native modular berbasis path. Mode token berbasis database dihapus dari alur akses, namun data menu di DB tetap digunakan untuk render menu dan kontrol akses.
 
 ## Routing Architecture
 
 ### Main Entry Point
-Entry point `index.php` membaca parameter route modular terlebih dahulu, lalu fallback ke token lama:
+Entry point `index.php` membaca parameter route modular dan resolve langsung ke file di ./page/:
 
 ```php
 // index.php (ringkasan)
 $route = $_GET['route'] ?? $_GET['r'] ?? $_GET['path'] ?? null;
 $modurl = $route ? resolveRoute($route) : null;
-if ($modurl === null) {
-  $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
-  $token = empty($page) ? 'w3z8rpqd' : $page;
-  $resolved = show($token);
-  $modurl = $resolved ? (__DIR__ . '/page/' . $resolved) : null;
-}
 ```
 
 ### Core Routing Functions
 - resolveRoute(route): memetakan path modular ke file PHP di folder ./page dengan validasi keamanan.
-- show(token): tetap tersedia untuk mode token lama.
 
 ```php
 function resolveRoute($route) {
@@ -49,8 +42,7 @@ function resolveRoute($route) {
 ## Route Structure
 
 ### Route Format
-- Mode modular (baru): `?route=folder/file` atau `?r=folder/file` atau `?path=folder/file`
-- Mode token (lama): `?page={token}`
+- `?route=folder/file` atau `?r=folder/file` atau `?path=folder/file`
 - Semua route dibatasi ke dalam direktori `./page/`
 
 ### Route Resolution Process
@@ -206,8 +198,7 @@ To add a new route to the system:
 ## Performance Considerations
 
 ### Database Queries
-- Mode modular tidak memerlukan query DB untuk resolve route
-- Mode token tetap menggunakan prepared statements
+- Tidak ada query DB saat resolve route
 
 ### File Inclusion Security
 - All included files are validated to be within the `./page/` directory
