@@ -1,17 +1,27 @@
 <?php
 /**
- * SIMFONI - fDataUmumUK.php (VERSI UJI COBA)
- * 
- * Halaman form untuk pengisian Data Umum Unit Kearsipan (UK).
- * Versi ini mengambil data default (ID=1) untuk keperluan uji coba dan mengabaikan login.
- * 
- * @filename    fDataUmumUK.php
- * @description Halaman form untuk pengisian Data Umum Unit Kearsipan (UK).
- * @author      Syams (disusun oleh Gemini)
- * @created     August 29, 2025
+ * =============================================================
+ *  SIMFONI - fDataUmumUK.php
+ * =============================================================
+ * Halaman Form Data Umum Unit Kearsipan (UK)
+ * -------------------------------------------------------------
+ * Formulir pengisian dan edit data umum untuk Unit Kearsipan (UK)
+ * pada sistem SIMFONI. Mendukung mode uji coba (tanpa login),
+ * AJAX load/save, dan layout Bootstrap 5.
+ *
+ * @file        fDataUmumUK.php
+ * @module      Form Data Umum UK
+ * @author      Syamsuddin (Syams) | Gemini AI
+ * @created     29 Agustus 2025
+ * @updated     5 September 2025
  * @license     SIMFONI Dual License (GPL v3 / Commercial)
  * @version     1.1-test (Layout Updated)
  * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ * -------------------------------------------------------------
+ * Catatan:
+ * - Untuk pengujian, ID data diambil dari GET/POST tanpa login.
+ * - Untuk produksi, integrasikan dengan sistem autentikasi dan routing.
+ * =============================================================
  */
 
 // Untuk uji coba, kita definisikan INDEX_CHECK secara manual
@@ -43,15 +53,22 @@ if ($db) { // Pastikan koneksi DB berhasil
         echo "<div class='alert alert-warning'>ID data tidak diberikan. Harap akses form dengan POST id=...</div>";
     }
     if ($id !== null) {
-        $stmt = $db->prepare("SELECT du.*, o.nama_opd FROM data_umum_uk du JOIN opd o ON du.opd_id = o.id WHERE du.id = ?");
-        $stmt->execute([$id]);
-        $data_umum = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            $stmt = $db->prepare("SELECT du.*, o.nama_opd FROM data_umum_uk du JOIN opd o ON du.opd_id = o.id WHERE du.id = ?");
+            $stmt->execute([$id]);
+            $data_umum = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$data_umum && !$is_ajax_request) {
-            echo "<div class='alert alert-danger'>Data dengan ID=" . htmlspecialchars((string)$id) . " tidak ditemukan di database.</div>";
-            $data_umum = []; // Pastikan array tetap ada untuk menghindari error di form
-        } elseif ($data_umum) {
-            $opd_name = $data_umum['nama_opd'];
+            if (!$data_umum && !$is_ajax_request) {
+                echo "<div class='alert alert-danger'>Data dengan ID=" . htmlspecialchars((string)$id) . " tidak ditemukan di database.</div>";
+                $data_umum = []; // Pastikan array tetap ada untuk menghindari error di form
+            } elseif ($data_umum) {
+                $opd_name = $data_umum['nama_opd'];
+            }
+        } catch (Exception $e) {
+            error_log("Database query error: " . $e->getMessage());
+            if (!$is_ajax_request) {
+                echo "<div class='alert alert-danger'>Error loading data: " . htmlspecialchars($e->getMessage()) . "</div>";
+            }
         }
     }
 } else {
@@ -64,13 +81,27 @@ if ($db) { // Pastikan koneksi DB berhasil
 // AJAX endpoints: load and save form data
 $__is_ajax = (isset($_REQUEST['action'])) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 if ($__is_ajax) {
+    // Prevent any output before JSON response
+    ob_clean();
     header('Content-Type: application/json');
+    
     $action = $_POST['action'] ?? $_GET['action'] ?? '';
+    
+    // Check database connection first
+    if (!$db) {
+        echo json_encode(['success'=>false,'error'=>'Database connection failed']);
+        exit;
+    }
+    
     try {
         if ($action === 'load') {
             $reqId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
             if (!$reqId) { $reqId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT); }
             if (!$reqId) { echo json_encode(['success'=>false,'error'=>'ID tidak valid']); exit; }
+            
+            // Debug: Log received data
+            error_log("Load action triggered for ID: " . $reqId);
+            
             $stmt = $db->prepare("SELECT du.*, o.nama_opd FROM data_umum_uk du JOIN opd o ON du.opd_id = o.id WHERE du.id = ? LIMIT 1");
             $stmt->execute([$reqId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -81,6 +112,11 @@ if ($__is_ajax) {
         if ($action === 'save') {
             $reqId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
             if (!$reqId) { echo json_encode(['success'=>false,'error'=>'ID tidak valid']); exit; }
+            
+            // Debug: Log received data
+            error_log("Save action triggered for ID: " . $reqId);
+            error_log("POST data: " . print_r($_POST, true));
+            
             // Ambil field dari POST
             $fields = [
                 'nama_unit' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
@@ -101,9 +137,15 @@ if ($__is_ajax) {
             $input = filter_input_array(INPUT_POST, $fields);
             // Normalisasi nilai numerik null ke 0
             $nums = ['jumlah_arsiparis','jumlah_pengelola_arsip','volume_arsip_inaktif','jumlah_arsip_inaktif_terdaftar','jumlah_pengguna_arsip'];
-            foreach ($nums as $k) { if ($input[$k] === null || $input[$k] === false) { $input[$k] = 0; } }
+            foreach ($nums as $k) {
+                if ($input[$k] === null || $input[$k] === false) {
+                    $input[$k] = 0;
+                }
+                error_log("Field $k: " . ($input[$k] !== null ? $input[$k] : 'NULL'));
+            }
+            
             // Update query
-            $sql = "UPDATE data_umum_uk SET 
+            $sql = "UPDATE data_umum_uk SET
                         nama_unit = ?,
                         alamat_unit = ?,
                         nama_penanggung_jawab = ?,
@@ -117,8 +159,12 @@ if ($__is_ajax) {
                         nomor_hp = ?,
                         arsip_permanen = ?,
                         arsip_non_teks = ?,
-                        kebijakan_pemda = ?
+                        kebijakan_pemda = ?,
+                        updated_at = NOW()
                     WHERE id = ?";
+            
+            error_log("SQL: " . $sql);
+            
             $stmt = $db->prepare($sql);
             $ok = $stmt->execute([
                 $input['nama_unit'],
@@ -137,20 +183,25 @@ if ($__is_ajax) {
                 $input['kebijakan_pemda'],
                 $reqId,
             ]);
+            
+            // Verify update
+            $affected_rows = $stmt->rowCount();
+            error_log("Affected rows: " . $affected_rows);
+            
             if (!$ok) { echo json_encode(['success'=>false,'error'=>'Gagal menyimpan data']); exit; }
-            // Fetch updated row
-            $stmt = $db->prepare("SELECT du.*, o.nama_opd FROM data_umum_uk du JOIN opd o ON du.opd_id = o.id WHERE du.id = ? LIMIT 1");
-            $stmt->execute([$reqId]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            echo json_encode(['success'=>true,'message'=>'Data berhasil disimpan','data'=>$row]);
+            
+            echo json_encode(['success'=>true, 'affected_rows' => $affected_rows]);
             exit;
         }
-        echo json_encode(['success'=>false,'error'=>'Action tidak dikenal']);
-        exit;
     } catch (Exception $e) {
-        echo json_encode(['success'=>false,'error'=>'Kesalahan server','detail'=>$e->getMessage()]);
+        error_log("Save error: " . $e->getMessage());
+        echo json_encode(['success'=>false,'error'=>$e->getMessage()]);
         exit;
     }
+    
+    // If no valid action, return error
+    echo json_encode(['success'=>false,'error'=>'Invalid action']);
+    exit;
 }
 
 ?>
@@ -293,73 +344,216 @@ if ($__is_ajax) {
 </main>
 
 <script>
-(function() {
-  const form = document.getElementById('dataUmumForm');
-  if (!form) return;
-
-  const msgBox = document.getElementById('ajaxMessage');
-  const showMsg = (type, text) => {
-    if (!msgBox) return;
-    msgBox.className = 'alert alert-' + type;
-    msgBox.textContent = text;
-    msgBox.classList.remove('d-none');
-    setTimeout(() => msgBox.classList.add('d-none'), 4000);
-  };
-
-  const fillForm = (data) => {
-    if (!data) return;
-    for (const [k, v] of Object.entries(data)) {
-      const el = form.querySelector('[name="' + k + '"]');
-      if (el) {
-        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
-          el.value = v ?? '';
-        }
-      }
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('dataUmumForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(form);
+            const id = formData.get('id');
+            
+            if (!id) {
+                alert('ID data tidak valid');
+                return;
+            }
+            
+            // Show loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Menyimpan...';
+            submitBtn.disabled = true;
+            
+            // Add action parameter to form data
+            formData.append('action', 'save');
+            
+            // Send AJAX request
+            fetch('index.php?page=qtaablsq', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                
+                // Get response text first to debug
+                return response.text().then(text => {
+                    console.log('Raw response text:', text);
+                    
+                    // Try to find JSON in the response
+                    let jsonStart = text.indexOf('{');
+                    if (jsonStart === -1) {
+                        throw new Error('No JSON found in response: ' + text.substring(0, 200));
+                    }
+                    
+                    // Extract JSON part
+                    let jsonText = text.substring(jsonStart);
+                    
+                    try {
+                        return JSON.parse(jsonText);
+                    } catch (e) {
+                        throw new Error('JSON parse error: ' + e.message + '. Raw text: ' + text.substring(0, 200));
+                    }
+                });
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    // Show success message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                    alertDiv.innerHTML = `
+                        <strong>Success!</strong> Data berhasil disimpan.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    
+                    // Remove any existing alerts
+                    const existingAlerts = form.parentNode.querySelectorAll('.alert');
+                    existingAlerts.forEach(alert => alert.remove());
+                    
+                    // Insert alert before form
+                    form.parentNode.insertBefore(alertDiv, form);
+                    
+                    // Auto-reload form with updated data after 2 seconds
+                    setTimeout(() => {
+                        loadFormData(id);
+                    }, 2000);
+                } else {
+                    // Show error message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                    alertDiv.innerHTML = `
+                        <strong>Error!</strong> ${data.error || 'Gagal menyimpan data.'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    
+                    // Remove any existing alerts
+                    const existingAlerts = form.parentNode.querySelectorAll('.alert');
+                    existingAlerts.forEach(alert => alert.remove());
+                    
+                    // Insert alert before form
+                    form.parentNode.insertBefore(alertDiv, form);
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <strong>Error!</strong> ${error.message || 'Terjadi kesalahan saat menyimpan data.'}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Remove any existing alerts
+                const existingAlerts = form.parentNode.querySelectorAll('.alert');
+                existingAlerts.forEach(alert => alert.remove());
+                
+                // Insert alert before form
+                form.parentNode.insertBefore(alertDiv, form);
+            })
+            .finally(() => {
+                // Restore button state
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            });
+        });
     }
-  };
-
-  const loadData = (id) => {
-    const fd = new FormData();
-    fd.append('action', 'load');
-    fd.append('id', id);
-    return fetch('?page=qtaablsq', { method: 'POST', body: fd })
-      .then(r => r.json())
-      .then(j => {
-        if (j.success) { fillForm(j.data); }
-        else { showMsg('warning', j.error || 'Gagal memuat data'); }
-      })
-      .catch(() => showMsg('danger', 'Kesalahan jaringan saat memuat data'));
-  };
-
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const submitBtn = form.querySelector('button[type="submit"]') || form.querySelector('button');
-    submitBtn && (submitBtn.disabled = true);
-    const fd = new FormData(form);
-    fd.append('action', 'save');
-    fetch('?page=qtaablsq', { method: 'POST', body: fd })
-      .then(r => r.json())
-      .then(j => {
-        if (j.success) {
-          showMsg('success', j.message || 'Tersimpan');
-          if (j.data && j.data.id) {
-            // Pastikan hidden id ter-set dari server
-            const hid = form.querySelector('input[name="id"]');
-            if (hid) hid.value = j.data.id;
-            fillForm(j.data);
-          }
-        } else {
-          showMsg('danger', j.error || 'Gagal menyimpan');
-        }
-      })
-      .catch(() => showMsg('danger', 'Kesalahan jaringan saat menyimpan'))
-      .finally(() => { submitBtn && (submitBtn.disabled = false); });
-  });
-
-  // Auto-load saat halaman siap
-  document.addEventListener('DOMContentLoaded', function() {
-    const hid = form.querySelector('input[name="id"]').value;
-    if (hid) { loadData(hid); }
-  });
-})();
+    
+    function loadFormData(id) {
+        // Remove any existing alerts first
+        const existingAlerts = document.querySelectorAll('.alert');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        // Show loading state
+        const form = document.getElementById('dataUmumForm');
+        const originalContent = form.innerHTML;
+        form.innerHTML = '<div class="text-center p-4"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+        
+        // Load fresh data
+        fetch('index.php?page=qtaablsq&action=load&id=' + id)
+        .then(response => {
+            console.log('Load response status:', response.status);
+            
+            // Get response text first to debug
+            return response.text().then(text => {
+                console.log('Load raw response text:', text);
+                
+                // Try to find JSON in the response
+                let jsonStart = text.indexOf('{');
+                if (jsonStart === -1) {
+                    throw new Error('No JSON found in load response: ' + text.substring(0, 200));
+                }
+                
+                // Extract JSON part
+                let jsonText = text.substring(jsonStart);
+                
+                try {
+                    return JSON.parse(jsonText);
+                } catch (e) {
+                    throw new Error('Load JSON parse error: ' + e.message + '. Raw text: ' + text.substring(0, 200));
+                }
+            });
+        })
+        .then(data => {
+            console.log('Load response data:', data);
+            
+            // Restore original form content first
+            form.innerHTML = originalContent;
+            
+            if (data.success) {
+                // Update form fields with fresh data
+                const formData = data.data;
+                Object.keys(formData).forEach(key => {
+                    const input = form.querySelector(`[name="${key}"]`);
+                    if (input) {
+                        if (input.type === 'number') {
+                            input.value = formData[key] || 0;
+                        } else {
+                            input.value = formData[key] || '';
+                        }
+                    }
+                });
+                
+                // Show success message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <strong>Success!</strong> Data terbaru berhasil dimuat.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert alert before form
+                form.parentNode.insertBefore(alertDiv, form);
+            } else {
+                // Show error message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <strong>Error!</strong> ${data.error || 'Gagal memuat data terbaru.'}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert alert before form
+                form.parentNode.insertBefore(alertDiv, form);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading data:', error);
+            
+            // Restore original form
+            form.innerHTML = originalContent;
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                <strong>Error!</strong> ${error.message || 'Terjadi kesalahan saat memuat data terbaru.'}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // Insert alert before form
+            form.parentNode.insertBefore(alertDiv, form);
+        });
+    }
+});
 </script>

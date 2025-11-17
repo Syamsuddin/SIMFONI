@@ -21,7 +21,10 @@ if (!headers_sent()) {
 }
 
 include_once './lib/lib.php';
-include_once './page/header.php'; // Include header
+$is_ajax_req = (isset($_REQUEST['action'])) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+if (!$is_ajax_req) {
+    include_once './page/header.php'; // Include header for normal page requests
+}
 
 // Ambil parameter dan sanitasi
 $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS);
@@ -43,7 +46,9 @@ if ($modurl && is_string($modurl) && strpos($modurl, './page/') === 0 && file_ex
     include './page/404.php';
 }
 
-include_once './page/footer.php'; // Include footer
+if (!$is_ajax_req) {
+    include_once './page/footer.php'; // Include footer for normal page requests
+}
 // Flush output buffer at the very end
 if (ob_get_level()) {
     ob_end_flush();

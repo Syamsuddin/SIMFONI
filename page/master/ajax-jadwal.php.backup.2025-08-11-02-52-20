@@ -1,0 +1,36 @@
+<?php
+require_once __DIR__ . '/../../lib/config.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    header('Content-Type: application/json');
+    $action = $_POST['action'];
+
+    if ($action == 'edit') {
+        $id = intval($_POST['id']);
+        $tahapan = trim($_POST['tahapan']);
+        $mulai = $_POST['mulai'];
+        $selesai = $_POST['selesai'];
+        $aktif = intval($_POST['aktif']);
+
+        try {
+            $stmt = $db->prepare("UPDATE jadwal_evaluasi SET tahapan=?, mulai=?, selesai=?, aktif=? WHERE id=?");
+            $stmt->execute([$tahapan, $mulai, $selesai, $aktif, $id]);
+            echo json_encode(['success' => true, 'msg' => 'Jadwal berhasil diupdate']);
+        } catch (Exception $e) {
+            echo json_encode(['success' => false, 'msg' => $e->getMessage()]);
+        }
+    }
+
+    if ($action == 'hapus') {
+        $id = intval($_POST['id']);
+        try {
+            $stmt = $db->prepare("DELETE FROM jadwal_evaluasi WHERE id=?");
+            $stmt->execute([$id]);
+            echo json_encode(['success' => true, 'msg' => 'Jadwal berhasil dihapus']);
+        } catch (Exception $e) {
+            echo json_encode(['success' => false, 'msg' => $e->getMessage()]);
+        }
+    }
+
+    exit;
+}

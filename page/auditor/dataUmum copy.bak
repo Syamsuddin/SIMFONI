@@ -1,0 +1,677 @@
+<?php
+/**
+ * SIMFONI - dataUmum.php (Auditor Version)
+ * 
+ * Auditor module - dataUmum.
+ * 
+ * @filename    dataUmum.php
+ * @description Auditor module - dataUmum (Read-only view)
+ * @author      Syams
+ * @created     August 16, 2025
+ * @license     SIMFONI Dual License (GPL v3 / Commercial)
+ * @version     2.0
+ * @project     SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan
+ */
+
+// DEBUG SESSION INFO (shown only if no data found)
+function showDebugSessionInfo() {
+    echo '<div class="alert alert-info mt-3" id="debug-session-info" style="display:none;">';
+    echo '<h6><i class="fas fa-bug"></i> Debug Session Information:</h6>';
+    echo '<small>';
+    echo '<strong>Session Status:</strong> ' . (session_status() === PHP_SESSION_ACTIVE ? 'Active' : 'Inactive') . '<br>';
+    echo '<strong>Session ID:</strong> ' . session_id() . '<br>';
+    echo '<strong>Login Status:</strong> ' . (isset($_SESSION['login_success']) && $_SESSION['login_success'] ? 'Logged In' : 'Not Logged In') . '<br>';
+    echo '<strong>User ID:</strong> ' . (isset($_SESSION['user_id']) ? $_SESSION['user_id'] : 'Not Set') . '<br>';
+    echo '<strong>Tahun ID:</strong> ' . (isset($_SESSION['tahun_id']) ? $_SESSION['tahun_id'] : 'Not Set') . '<br>';
+    echo '<strong>User Role:</strong> ' . (isset($_SESSION['role']) ? $_SESSION['role'] : 'Not Set') . '<br>';
+    echo '<strong>User Context:</strong> ' . (isset($_SESSION['user_context']) ? json_encode($_SESSION['user_context']) : 'Not Set') . '<br>';
+    echo '</small>';
+    echo '</div>';
+    
+    echo '<script>';
+    echo 'function toggleDebugInfo() {';
+    echo '  var debugDiv = document.getElementById("debug-session-info");';
+    echo '  debugDiv.style.display = debugDiv.style.display === "none" ? "block" : "none";';
+    echo '}';
+    echo '</script>';
+}
+
+require_once __DIR__ . '/../../lib/config.php';
+require_once __DIR__ . '/../../lib/role_auth.php';
+require_once __DIR__ . '/../../lib/system_context.php';
+
+// Use correct PDO variable from config.php
+$pdo = $db;
+
+/** @var PDO $pdo */
+// Pastikan koneksi database terinisialisasi sebagai PDO
+if (!($pdo instanceof PDO)) {
+    if (isset($db) && $db instanceof PDO) {
+        $pdo = $db;
+    } else {
+        throw new Exception('Database connection not initialized');
+    }
+}
+
+// Inisialisasi sistem authentication
+$auth = new RoleBasedAuth($pdo);
+
+// Validasi authentication
+if (!$auth->isAuthenticated()) {
+    header('Location: /page/auth/login.php');
+    exit;
+}
+
+// Ambil context user dari session dengan error handling
+if (!isset($_SESSION['user_context'])) {
+    // Coba refresh user context
+    try {
+        if (isset($_SESSION['user_id'])) {
+            $userContext = $auth->getUserContext($_SESSION['user_id']);
+            if ($userContext) {
+                $_SESSION['user_context'] = $userContext;
+            } else {
+                throw new Exception('Gagal memuat context user.');
+            }
+        } else {
+            throw new Exception('Session tidak valid.');
+        }
+    } catch (Exception $e) {
+        // Jika ada error dengan database/view, gunakan fallback
+        error_log("Error getting user context: " . $e->getMessage());
+        
+        // Fallback: buat minimal context dari session
+        if (isset($_SESSION['user_id'])) {
+            $userContext = [
+                'user_id' => $_SESSION['user_id'],
+                'username' => $_SESSION['username'] ?? '',
+                'nama_lengkap' => $_SESSION['nama_lengkap'] ?? '',
+                'level_id' => $_SESSION['level_id'] ?? 2, // Auditor level is 2
+                'tahun_id' => null,
+                'primary_role' => 'AUDITOR'
+            ];
+            $_SESSION['user_context'] = $userContext;
+        } else {
+            // Redirect ke login jika tidak bisa recovery
+            header('Location: /page/auth/login.php');
+            exit;
+        }
+    }
+}
+
+$userContext = $_SESSION['user_context'];
+
+// Validasi bahwa user adalah AUDITOR
+$isAuditor = false;
+
+// Check multiple ways to identify auditor
+if (isset($userContext['primary_role']) && $userContext['primary_role'] === 'AUDITOR') {
+    $isAuditor = true;
+} elseif (isset($userContext['role']) && $userContext['role'] === 'AUDITOR') {
+    $isAuditor = true;
+} elseif (isset($_SESSION['level_id']) && $_SESSION['level_id'] == 2) {
+    $isAuditor = true;
+} elseif (isset($userContext['level_id']) && $userContext['level_id'] == 2) {
+    $isAuditor = true;
+}
+
+if (!$isAuditor) {
+    // Redirect jika bukan auditor
+    header('Location: ?page=w3z8rpqd&error=access_denied');
+    exit;
+}
+
+// Initialize system context
+$systemContext = new SystemContext($pdo);
+
+// Initialize variables
+$errorMsg = '';
+
+// Ambil tahun_id dari user context
+$tahun_id = $userContext['tahun_id'] ?? null;
+if (!$tahun_id) {
+    // Fallback: ambil tahun aktif dari database
+    $stmt = $pdo->prepare("SELECT id FROM tahun WHERE aktif = 1 LIMIT 1");
+    $stmt->execute();
+    $tahun_aktif = $stmt->fetch(PDO::FETCH_ASSOC);
+    $tahun_id = $tahun_aktif ? $tahun_aktif['id'] : 2; // Default fallback
+}
+
+// Get user_id from context
+$user_id = $userContext['user_id'] ?? $_SESSION['user_id'] ?? null;
+
+// Validate user_id
+if (!$user_id) {
+    $errorMsg = 'User ID tidak ditemukan dalam session. Silakan login ulang.';
+    error_log("AUDITOR DEBUG - Missing user_id in session context");
+}
+
+// DEBUG: Add logging untuk troubleshooting
+error_log("AUDITOR DEBUG - User ID: $user_id, Tahun ID: $tahun_id");
+
+// ===== AUDITOR LOGIC =====
+// Auditor bisa pilih OPD mana saja via dropdown (READONLY)
+
+if (isset($_GET['opd_id']) && $_GET['opd_id'] !== '') {
+    $opd_id = $_GET['opd_id'];
+} else {
+    // Default ke OPD pertama yang ditugaskan ke auditor ini
+    $stmt = $pdo->prepare("
+        SELECT DISTINCT o.id 
+        FROM opd o 
+        INNER JOIN user_opd_assignments uoa ON o.id = uoa.opd_id 
+        WHERE uoa.user_id = ? 
+        AND uoa.role_in_opd = 'auditor' 
+        AND uoa.tahun_id = ?
+        ORDER BY o.id 
+        LIMIT 1
+    ");
+    $stmt->execute([$user_id, $tahun_id]);
+    $firstOpd = $stmt->fetch(PDO::FETCH_ASSOC);
+    $opd_id = $firstOpd ? $firstOpd['id'] : null;
+    
+    // DEBUG: Log OPD assignment result
+    error_log("AUDITOR DEBUG - First OPD query result: " . ($opd_id ? "Found OPD ID: $opd_id" : "No OPD found"));
+}
+
+// Cari unit_kearsipan untuk OPD yang dipilih auditor
+$unit_kearsipan_id = null;
+if ($opd_id) {
+    $stmt = $pdo->prepare("SELECT id FROM unit_kearsipan WHERE opd_id = ? LIMIT 1");
+    $stmt->execute([$opd_id]);
+    $uk = $stmt->fetch(PDO::FETCH_ASSOC);
+    $unit_kearsipan_id = $uk ? $uk['id'] : null;
+}
+
+// Ambil data UK yang sudah ada (jika ada)
+$dataUK = null;
+try {
+    $stmt = $pdo->prepare("SELECT * FROM data_umum_uk WHERE tahun_id = ? AND opd_id = ?");
+    $stmt->execute([$tahun_id, $opd_id]);
+    $dataUK = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    // DEBUG: Log data UK query result
+    error_log("AUDITOR DEBUG - Data UK query (tahun_id: $tahun_id, opd_id: $opd_id): " . ($dataUK ? "Data found" : "No data found"));
+    
+} catch (Exception $e) {
+    $errorMsg = 'Error mengambil data: ' . $e->getMessage();
+    error_log("AUDITOR DEBUG - Database error: " . $e->getMessage());
+}
+
+// Ambil nama OPD untuk display
+$namaOPD = '';
+try {
+    $stmt = $pdo->prepare("SELECT nama_opd FROM opd WHERE id = ?");
+    $stmt->execute([$opd_id]);
+    $opd = $stmt->fetch(PDO::FETCH_ASSOC);
+    $namaOPD = $opd ? $opd['nama_opd'] : 'OPD Tidak Ditemukan';
+} catch (Exception $e) {
+    $namaOPD = 'Error';
+}
+
+// Ambil nama tahun untuk display
+$namaTahun = '';
+try {
+    $stmt = $pdo->prepare("SELECT nama_tahun FROM tahun WHERE id = ?");
+    $stmt->execute([$tahun_id]);
+    $tahun = $stmt->fetch(PDO::FETCH_ASSOC);
+    $namaTahun = $tahun ? $tahun['nama_tahun'] : 'Tahun Tidak Ditemukan';
+} catch (Exception $e) {
+    $namaTahun = 'Error';
+}
+
+// Page title
+$page_title = "Data Umum Unit Kearsipan - View Auditor";
+?>
+
+<style>
+/* Readonly styling */
+.form-control-readonly {
+    background-color: #f8f9fa !important;
+    border: 2px solid #e9ecef !important;
+    color: #6c757d !important;
+    cursor: not-allowed !important;
+    border-radius: 6px !important;
+    padding: 10px 12px !important;
+    font-size: 14px !important;
+}
+
+.form-control-readonly:focus {
+    background-color: #f8f9fa !important;
+    border-color: #e9ecef !important;
+    box-shadow: none !important;
+}
+
+/* Label styling */
+.table td {
+    vertical-align: middle !important;
+    padding: 12px 8px !important;
+    border: none !important;
+}
+
+.table td:first-child {
+    text-align: right !important;
+    font-weight: 500 !important;
+    color: #374151 !important;
+    width: 30% !important;
+    padding-right: 15px !important;
+}
+
+.table td:first-child::after {
+    content: " :" !important;
+}
+
+.table {
+    margin-bottom: 0 !important;
+}
+
+.readonly-badge {
+    background: linear-gradient(135deg, #ffc107, #ffb300) !important;
+    color: #000 !important;
+    font-size: 0.875rem !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 20px !important;
+    font-weight: 600 !important;
+}
+
+.auditor-info-box {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+    color: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.data-card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    border: 1px solid #dee2e6 !important;
+}
+
+.section-title {
+    color: #495057 !important;
+    border-bottom: 2px solid #e9ecef !important;
+    padding-bottom: 0.5rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.no-data-message {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    color: #856404;
+    padding: 2rem;
+    border-radius: 10px;
+    text-align: center;
+}
+</style>
+
+<div class="container-fluid px-4 pt-4">
+<?php if ($errorMsg): ?>
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>⚠️ Perhatian!</strong> <?= htmlspecialchars($errorMsg) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+<?php endif; ?>
+
+<div class="container-fluid px-4">
+    <!-- Auditor Info Box -->
+    <div class="auditor-info-box">
+        <h5 class="mb-3">
+            <i class="material-icons align-middle me-2">fact_check</i>
+            Mode Auditor - Tampilan Read-Only
+        </h5>
+        <p class="mb-3">Sebagai auditor, Anda dapat melihat data umum unit kearsipan dari OPD yang ditugaskan kepada Anda untuk keperluan audit dan evaluasi.</p>
+        
+        <!-- OPD Selector -->
+        <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="page" value="a1p9sd8e">
+            <div class="col-md-6">
+                <label for="opd_id" class="form-label text-white">Pilih OPD yang Ditugaskan untuk Direview:</label>
+                <select name="opd_id" id="opd_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Pilih OPD --</option>
+                    <?php
+                    try {
+                        // Get only OPDs assigned to the current auditor user
+                        $stmt = $pdo->prepare("
+                            SELECT DISTINCT o.id, o.nama_opd 
+                            FROM opd o 
+                            INNER JOIN user_opd_assignments uoa ON o.id = uoa.opd_id 
+                            WHERE uoa.user_id = ? 
+                            AND uoa.role_in_opd = 'auditor' 
+                            AND uoa.tahun_id = ?
+                            ORDER BY o.id
+                        ");
+                        $stmt->execute([$user_id, $tahun_id]);
+                        $opdList = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                        
+                        if (empty($opdList)) {
+                            echo "<option value=''>Tidak ada OPD yang ditugaskan</option>";
+                            // DEBUG: Log no assignments found
+                            error_log("AUDITOR DEBUG - No OPD assignments found for user_id: $user_id, tahun_id: $tahun_id");
+                        } else {
+                            $counter = 1;
+                            // DEBUG: Log assignments found
+                            error_log("AUDITOR DEBUG - Found " . count($opdList) . " OPD assignments for user_id: $user_id");
+                            foreach ($opdList as $opd) {
+                                $selected = ($opd['id'] == $opd_id) ? 'selected' : '';
+                                echo "<option value='{$opd['id']}' {$selected}>{$counter}. " . htmlspecialchars($opd['nama_opd']) . "</option>";
+                                $counter++;
+                            }
+                        }
+                    } catch (Exception $e) {
+                        echo "<option value=''>Error loading OPD assignments</option>";
+                        error_log("AUDITOR DEBUG - Error loading OPD assignments: " . $e->getMessage());
+                    }
+                    ?>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-light">
+                    <i class="material-icons align-middle me-1">search</i>
+                    Lihat Data
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Main Content -->
+    <?php if (!$opd_id): ?>
+        <div class="alert alert-info">
+            <h4><i class="material-icons align-middle me-2">info</i>Pilih OPD</h4>
+            <p class="mb-0">
+                <?php if (isset($opdList) && empty($opdList)): ?>
+                    Anda belum ditugaskan ke OPD manapun. Silakan hubungi administrator untuk mendapatkan penugasan audit.
+                <?php else: ?>
+                    Silakan pilih OPD dari dropdown di atas untuk melihat data umum unit kearsipannya.
+                <?php endif; ?>
+            </p>
+            
+            <!-- DEBUG INFO -->
+            <?php if (isset($_GET['debug'])): ?>
+                <div class="mt-3 p-2 border rounded bg-light">
+                    <small><strong>DEBUG INFO:</strong><br>
+                    User ID: <?= $user_id ?><br>
+                    Tahun ID: <?= $tahun_id ?><br>
+                    User Context: <?= json_encode(array_slice($userContext, 0, 5)) ?><br>
+                    OPD List Count: <?= isset($opdList) ? count($opdList) : 'N/A' ?>
+                    </small>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php elseif (!$dataUK): ?>
+        <div class="no-data-message">
+            <i class="material-icons mb-3" style="font-size: 3rem; opacity: 0.5;">folder_open</i>
+            <h4>Belum Ada Data</h4>
+            <p class="mb-0">
+                Data umum unit kearsipan untuk <strong><?= htmlspecialchars($namaOPD) ?></strong> 
+                tahun <strong><?= htmlspecialchars($namaTahun) ?></strong> belum tersedia.
+            </p>
+            <small class="text-muted mt-2 d-block">
+                Data akan muncul setelah PJ UK atau Admin menginput informasi unit kearsipan.
+            </small>
+            
+            <!-- DEBUG BUTTON -->
+            <button type="button" class="btn btn-sm btn-outline-info mt-3" onclick="toggleDebugInfo()">
+                <i class="fas fa-bug"></i> Show Debug Info
+            </button>
+            
+            <?php showDebugSessionInfo(); ?>
+            
+            <!-- DEBUG INFO -->
+            <?php if (isset($_GET['debug'])): ?>
+                <div class="mt-3 p-2 border rounded bg-light text-left">
+                    <small><strong>DEBUG INFO:</strong><br>
+                    Query Parameters: tahun_id=<?= $tahun_id ?>, opd_id=<?= $opd_id ?><br>
+                    OPD Name: <?= htmlspecialchars($namaOPD) ?><br>
+                    Tahun Name: <?= htmlspecialchars($namaTahun) ?><br>
+                    <?php
+                    // Check if data exists with different parameters
+                    $stmt = $pdo->prepare("SELECT COUNT(*) as count, GROUP_CONCAT(DISTINCT tahun_id) as tahun_ids FROM data_umum_uk WHERE opd_id = ?");
+                    $stmt->execute([$opd_id]);
+                    $checkResult = $stmt->fetch(PDO::FETCH_ASSOC);
+                    echo "Data exists for OPD {$opd_id}: {$checkResult['count']} records with tahun_id: {$checkResult['tahun_ids']}<br>";
+                    ?>
+                    </small>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <!-- Data Display -->
+        <main class="d-flex align-items-center justify-content-center py-2">
+            <section class="w-100" style="max-width: 1000px;">
+                <div class="bg-white p-4">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h3 class="mb-1">
+                                <i class="material-icons align-middle text-primary me-2">folder_special</i> 
+                                Data Umum Unit Kearsipan
+                                <span class="readonly-badge ms-3">READ-ONLY</span>
+                            </h3>
+                            <p class="text-muted mb-0"><?= htmlspecialchars($namaOPD) ?> - Tahun <?= htmlspecialchars($namaTahun) ?></p>
+                            <small class="text-info">
+                                <i class="material-icons align-middle" style="font-size: 16px;">visibility</i>
+                                Mode tampilan untuk auditor - tidak dapat mengedit data
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="card data-card">
+                        <div class="card-body">
+                            <!-- Informasi Unit -->
+                            <div class="mb-4">
+                                <h5 class="section-title">
+                                    <i class="material-icons align-middle me-2" style="font-size: 1.2rem;">business</i>
+                                    Informasi Unit
+                                </h5>
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Nama Unit Kearsipan</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= htmlspecialchars($dataUK['nama_unit'] ?? '-') ?>" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Alamat Unit</td>
+                                            <td>
+                                                <textarea class="form-control form-control-readonly" rows="2" 
+                                                          readonly tabindex="-1"><?= htmlspecialchars($dataUK['alamat_unit'] ?? '-') ?></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Penanggung Jawab</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= htmlspecialchars($dataUK['nama_penanggung_jawab'] ?? '-') ?>" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Data SDM -->
+                            <div class="mb-4">
+                                <h5 class="section-title">
+                                    <i class="material-icons align-middle me-2" style="font-size: 1.2rem;">groups</i>
+                                    Data Sumber Daya Manusia
+                                </h5>
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Jumlah Arsiparis</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= $dataUK['jumlah_arsiparis'] ?? 0 ?> orang" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Jumlah Pengelola Arsip</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= $dataUK['jumlah_pengelola_arsip'] ?? 0 ?> orang" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Data Arsip -->
+                            <div class="mb-4">
+                                <h5 class="section-title">
+                                    <i class="material-icons align-middle me-2" style="font-size: 1.2rem;">archive</i>
+                                    Data Arsip
+                                </h5>
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Volume Arsip Inaktif</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= $dataUK['volume_arsip_inaktif'] ?? 0 ?> berkas" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Jumlah Arsip Inaktif Terdaftar</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= $dataUK['jumlah_arsip_inaktif_terdaftar'] ?? 0 ?> berkas" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Jumlah Pengguna Arsip</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= $dataUK['jumlah_pengguna_arsip'] ?? 0 ?> orang" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Tahun Arsip Inaktif Tertua</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= htmlspecialchars($dataUK['tahun_arsip_inaktif_tertua'] ?? '-') ?>" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Kontak -->
+                            <div class="mb-4">
+                                <h5 class="section-title">
+                                    <i class="material-icons align-middle me-2" style="font-size: 1.2rem;">contact_phone</i>
+                                    Kontak
+                                </h5>
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Nama Narahubung</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= htmlspecialchars($dataUK['nama_narahubung'] ?? '-') ?>" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Nomor HP</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-readonly" 
+                                                       value="<?= htmlspecialchars($dataUK['nomor_hp'] ?? '-') ?>" 
+                                                       readonly tabindex="-1">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Informasi Tambahan -->
+                            <div class="mb-4">
+                                <h5 class="section-title">
+                                    <i class="material-icons align-middle me-2" style="font-size: 1.2rem;">info</i>
+                                    Informasi Tambahan
+                                </h5>
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Arsip Permanen</td>
+                                            <td>
+                                                <textarea class="form-control form-control-readonly" rows="3" 
+                                                          readonly tabindex="-1"><?= htmlspecialchars($dataUK['arsip_permanen'] ?? '-') ?></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Arsip Non Teks</td>
+                                            <td>
+                                                <textarea class="form-control form-control-readonly" rows="3" 
+                                                          readonly tabindex="-1"><?= htmlspecialchars($dataUK['arsip_non_teks'] ?? '-') ?></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Kebijakan Pemda</td>
+                                            <td>
+                                                <textarea class="form-control form-control-readonly" rows="3" 
+                                                          readonly tabindex="-1"><?= htmlspecialchars($dataUK['kebijakan_pemda'] ?? '-') ?></textarea>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Info Footer -->
+                            <div class="alert alert-light border">
+                                <div class="d-flex align-items-center">
+                                    <i class="material-icons text-info me-2">info_outline</i>
+                                    <div>
+                                        <strong>Informasi:</strong> Data ini dalam mode read-only untuk auditor. 
+                                        Untuk melakukan perubahan, hubungi PJ UK atau Administrator.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    <?php endif; ?>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Disable all form elements to ensure readonly
+    const readonlyElements = document.querySelectorAll('.form-control-readonly');
+    readonlyElements.forEach(function(element) {
+        element.setAttribute('readonly', true);
+        element.setAttribute('tabindex', '-1');
+        
+        // Prevent keyboard interaction
+        element.addEventListener('keydown', function(e) {
+            e.preventDefault();
+            return false;
+        });
+        
+        // Prevent mouse selection
+        element.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+    });
+    
+    // Add visual feedback for readonly state
+    readonlyElements.forEach(function(element) {
+        element.addEventListener('focus', function() {
+            this.blur(); // Remove focus immediately
+        });
+    });
+    
+    console.log('Auditor Data Umum page loaded - Read-only mode active');
+});
+</script>
