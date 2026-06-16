@@ -7,7 +7,7 @@ File ini selalu aktif. Untuk hal di luar ini → buka `INDEX.md`.
 
 ## Status saat ini
 
-**Fase: Dokumentasi/Perencanaan.** Repository ini berisi 25 dokumen desain komprehensif. Kode Laravel belum ada. Roadmap 8 fase (F1–F8) ada di `docs/03_ROADMAP.md`.
+**Semua fase (F1–F8) selesai.** Laravel 12 — full-stack implementasi lengkap. F1: auth + RBAC. F2: Periode + StateMachine + penugasan. F3: Instrumen ASKI. F4: Evaluasi Mandiri. F5: Penilaian Mandiri + RHAS Sementara. F6: ScoringService kaskade berbobot. F7: Evaluasi/Penilaian Final + RHAS Final + Rekapitulasi + Uraian PDF. F8: Finalisasi (kunci periode, snapshot HasilEvaluasi, dashboard rekap, guard penuh 6 tahap). **115 tests passing.**
 
 **Desain UI:** Mockup HTML interaktif tersedia di `mockup/` — Proposal 2 "Modern Government" (Flat Design + Professional Blue). Lihat `mockup/README.md` untuk detail.
 
