@@ -1,0 +1,112 @@
+{
+  "app": {
+    "name": "SIMFONI",
+    "full_name": "Sistem Informasi Monitoring dan Evaluasi Kearsipan Daerah",
+    "description": "Monitoring evaluasi kearsipan internal OPD via instrumen ASKI berbukti dukung, dengan siklus audit tahunan 6 tahap dan keluaran RHAS/Rekapitulasi/Uraian.",
+    "type": "greenfield",
+    "leading_sector": "Dinas Perpustakaan dan Kearsipan Daerah"
+  },
+  "confirmed_at": "2026-06-16",
+  "requirements": {
+    "goal": "Memantau pelaksanaan evaluasi (audit) kearsipan internal seluruh OPD secara terstruktur dan terverifikasi bukti dukung.",
+    "success_metric": "Persentase OPD yang menuntaskan siklus evaluasi tahunan (hingga tahap SELESAI) tepat waktu.",
+    "features": [
+      { "name": "Auth + RBAC 4 peran", "priority": "mvp" },
+      { "name": "Master OPD, Unit (UK/UP), Periode, Penugasan Auditor, Data Umum OPD", "priority": "mvp" },
+      { "name": "Instrumen ASKI-UK & ASKI-UP ber-versi tahun + bobot", "priority": "mvp" },
+      { "name": "Evaluasi Mandiri OPD + upload bukti dukung", "priority": "mvp" },
+      { "name": "Penilaian Mandiri auditor + RHAS Sementara", "priority": "mvp" },
+      { "name": "Evaluasi Final OPD", "priority": "mvp" },
+      { "name": "Penilaian Final auditor + RHAS Final/Rekapitulasi/Uraian", "priority": "mvp" },
+      { "name": "Scoring engine berbobot + predikat", "priority": "mvp" },
+      { "name": "Finalisasi/penguncian periode", "priority": "mvp" },
+      { "name": "Dashboard rekapitulasi", "priority": "mvp" },
+      { "name": "Manajemen pengguna", "priority": "mvp" }
+    ],
+    "out_of_scope": [
+      "Integrasi SRIKANDI / SIKD / SIKN-ANRI",
+      "Mobile app (Android/iOS)",
+      "Tanda tangan elektronik (TTE/e-sign)",
+      "Multi-kabupaten / multi-tenant lintas daerah",
+      "Notifikasi email antar-tahap (ditunda, lihat TERBUKA)"
+    ],
+    "roles": [
+      { "name": "super_admin", "scope": "Dinas Perpustakaan & Kearsipan; semua data; pemicu transisi tahap" },
+      { "name": "auditor", "scope": "Hanya OPD yang ditugaskan; menilai (ubah pilihan + catatan)" },
+      { "name": "operator_opd", "scope": "Hanya unit (UK + UP) milik OPD-nya; mengisi jawaban + upload bukti" },
+      { "name": "viewer", "scope": "Lihat dashboard & laporan saja" }
+    ],
+    "state_machine": ["PERSIAPAN","EVALUASI_MANDIRI","PENILAIAN_MANDIRI","EVALUASI_FINAL","PENILAIAN_FINAL","SELESAI"],
+    "transition_trigger": "super_admin (maju). Mundur = irreversibel, butuh konfirmasi keras.",
+    "entities": [
+      "opd","unit","user","penugasan_auditor","periode_evaluasi","data_umum_opd",
+      "instrumen","aspek","sub_aspek","bagian","pernyataan","pilihan",
+      "evaluasi_unit","jawaban_pernyataan","bukti_dukung","hasil_evaluasi"
+    ],
+    "scoring": {
+      "level_to_score": { "1": 20, "2": 40, "3": 60, "4": 80, "5": 100 },
+      "level_to_score_note": "OTORITATIF (Opsi B): Level 1-5 linear kelipatan 20. Tabel 'REFERENSI NILAI DAN LEVEL' di file Excel (0-4 -> 0/20/50/70/100) DINYATAKAN USANG.",
+      "na_handling": "Pernyataan N/A (level '-') dikecualikan dari NILAI dan dari NILAI STANDAR. Tidak ada skor 0; nilai terendah pernyataan yang dinilai = 20 (level 1).",
+      "cascade": "skor_pernyataan -> nilai_sub_aspek=Σskor -> standar_sub_aspek=jml_pernyataan×100 -> tertimbang=(nilai/standar)×bobot_sub_aspek×100 -> nilai_aspek=Σtertimbang -> nilai_akhir_aspek=nilai_aspek×bobot_aspek -> total=Σnilai_akhir_aspek",
+      "predikat": [
+        { "min_exclusive": 90, "kode": "AA", "label": "Sangat Memuaskan" },
+        { "min_exclusive": 80, "kode": "A", "label": "Memuaskan" },
+        { "min_exclusive": 70, "kode": "BB", "label": "Sangat Baik" },
+        { "min_exclusive": 60, "kode": "B", "label": "Baik" },
+        { "min_exclusive": 50, "kode": "CC", "label": "Cukup" },
+        { "min_exclusive": 30, "kode": "C", "label": "Kurang" },
+        { "min_inclusive": 0, "kode": "D", "label": "Sangat Kurang" }
+      ]
+    },
+    "instrument_hierarchy": "Aspek -> Sub-Aspek -> [Bagian: Elektronik/Konvensional]? -> Pernyataan -> Pilihan(level 1-5). Bagian NULLABLE: dipakai ASKI-UP, tidak dipakai ASKI-UK.",
+    "weights": "Bobot sub-aspek (dalam aspek) + bobot aspek (dalam total) disimpan per-instrumen per-tahun. UK != UP.",
+    "pdf_artifacts": [
+      "RHAS Sementara (per unit, pasca PENILAIAN_MANDIRI)",
+      "RHAS Final (per unit, pasca PENILAIAN_FINAL)",
+      "Rekapitulasi Nilai + predikat (per unit)",
+      "Uraian Hasil Pengawasan / BAB II + rekomendasi (per unit)"
+    ],
+    "stack": {
+      "backend": "PHP 8.3 / Laravel 12",
+      "frontend": "Bootstrap 5.3 + AdminLTE, Vanilla JS",
+      "db": "MySQL 8",
+      "pdf": "DomPDF (barryvdh/laravel-dompdf)",
+      "server": "Nginx + Ubuntu, PHP-FPM 8.3",
+      "forbidden": ["jQuery", "Tailwind"]
+    },
+    "architecture": {
+      "pattern": "Monolit modular berlapis (Controller tipis, logika di Service/Action)",
+      "key_services": ["ScoringService", "PeriodeStateMachine", "RhasPdfService", "BuktiDukungStorage"],
+      "integrations": []
+    },
+    "environment": { "os": "Ubuntu", "web": "Nginx", "services": ["MySQL 8"], "storage": "local storage/app/private" },
+    "upload": { "formats": ["pdf","jpg","png"], "max_mb": 5, "multi_per_pernyataan": true, "storage": "local" },
+    "testing": "Feature test alur 6 tahap + ownership authz + upload validation; Unit test ScoringService (verifikasi angka contoh dari file resmi).",
+    "security": ["validasi semua input","otorisasi per peran + per kepemilikan unit","rahasia di .env","validasi mime+size upload","rate limit login","cegah akses bukti lintas-OPD"],
+    "acceptance": "Kriteria terima per fitur (Given/When/Then) + blok verifikasi perintah.",
+    "definition_of_done": "Kriteria terima terpenuhi + tes hijau + tanpa regresi + sesuai konvensi + tak melanggar guardrail.",
+    "change_policy": {
+      "git": "Branch per fitur; dilarang commit langsung ke main; PR + review.",
+      "irreversible_ops": ["migrasi destruktif","transisi tahap mundur","hapus periode_evaluasi","finalisasi/penguncian SELESAI"],
+      "release_steps": ["tes hijau","migrasi tervalidasi (dry-run)","backup DB + storage","deploy","smoke test","rollback plan siap"]
+    }
+  },
+  "canonical_owners": {
+    "scope": "02", "domain_terms": "04", "roles_matrix": "05",
+    "business_process_and_scoring": "06", "schema": "07",
+    "architecture": "08", "stack": "09", "commands": "11", "structure": "12"
+  },
+  "assumptions": [
+    "Skor OTORITATIF: Level 1-5 -> 20/40/60/80/100 (Opsi B). Tabel referensi 0-4 di file Excel usang.",
+    "N/A dikecualikan dari perhitungan skor",
+    "Bukti dukung disimpan lokal di server",
+    "1 auditor menangani seluruh UK+UP satu OPD",
+    "Nilai OPD pada dashboard = rata-rata nilai unit",
+    "Transisi tahap maju dipicu super_admin"
+  ],
+  "open_questions": [
+    "Notifikasi email antar-tahap",
+    "Ekspor Excel selain PDF",
+    "Log audit perubahan pilihan oleh auditor"
+  ]
+}

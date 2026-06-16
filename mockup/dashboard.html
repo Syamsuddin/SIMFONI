@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SIMFONI</title>
+
+    <!-- Bootstrap 5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Google Fonts: Fira Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            /* Modern Government Colors */
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --secondary: #3B82F6;
+            --accent: #059669;
+
+            --bg-main: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-muted: #F1F5FD;
+
+            --text-primary: #0F172A;
+            --text-muted: #64748B;
+
+            --border: #E4ECFC;
+            --destructive: #DC2626;
+            --warning: #F59E0B;
+            --success: #059669;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fira Sans', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+        }
+
+        /* Custom Bootstrap overrides */
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 500;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .bg-primary {
+            background-color: var(--primary) !important;
+        }
+
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        /* Navbar */
+        .navbar {
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        /* Main Content Area */
+        main {
+            padding-top: 5rem;
+            min-height: 100vh;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            background-color: transparent;
+            padding: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .breadcrumb-item a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            color: var(--primary);
+        }
+
+        .breadcrumb-item.active {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            height: 100%;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin: 0.5rem 0 0.25rem 0;
+        }
+
+        .kpi-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-trend {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Chart Cards */
+        .chart-card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            background-color: var(--bg-card);
+        }
+
+        .chart-card .card-header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 1.25rem;
+        }
+
+        .chart-card .card-header h5 {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        /* Table */
+        .table-card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            background-color: var(--bg-card);
+        }
+
+        .table thead {
+            background-color: var(--bg-muted);
+        }
+
+        .table thead th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: none;
+            padding: 1rem;
+        }
+
+        .table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: var(--bg-muted);
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Badges */
+        .badge {
+            font-weight: 500;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+
+        .badge-status {
+            border-radius: 12px;
+        }
+
+        /* Status List */
+        .status-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .status-item {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .status-count {
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+
+        /* User Dropdown */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: white;
+            text-decoration: none;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 767px) {
+            main {
+                padding-top: 4.5rem;
+            }
+
+            .kpi-value {
+                font-size: 1.5rem;
+            }
+
+            .navbar-brand {
+                font-size: 1.25rem;
+            }
+        }
+
+        /* Loading State */
+        .chart-loading {
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-archive me-2"></i>SIMFONI
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="#">
+                            <i class="bi bi-house-door me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="bi bi-building me-1"></i>Data OPD
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="bi bi-clipboard-check me-1"></i>Evaluasi
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="bi bi-file-earmark-text me-1"></i>Instrumen ASKI
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="bi bi-graph-up me-1"></i>Laporan
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-gear me-1"></i>Pengaturan
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-people me-2"></i>Manajemen User</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-calendar-range me-2"></i>Periode Evaluasi</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-sliders me-2"></i>Konfigurasi</a></li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Notifications -->
+                    <div class="dropdown">
+                        <a class="text-white position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="text-decoration: none;">
+                            <i class="bi bi-bell fs-5"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                                3
+                            </span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" style="width: 300px;">
+                            <li class="px-3 py-2 border-bottom">
+                                <strong>Notifikasi</strong>
+                            </li>
+                            <li><a class="dropdown-item py-2" href="#">
+                                <small class="text-muted">2 jam lalu</small><br>
+                                OPD Pendidikan menyelesaikan evaluasi mandiri
+                            </a></li>
+                            <li><a class="dropdown-item py-2" href="#">
+                                <small class="text-muted">5 jam lalu</small><br>
+                                Auditor memberikan catatan untuk OPD Kesehatan
+                            </a></li>
+                            <li><a class="dropdown-item py-2" href="#">
+                                <small class="text-muted">1 hari lalu</small><br>
+                                Periode evaluasi 2026 telah dibuka
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-center text-primary" href="#">Lihat Semua</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- User Dropdown -->
+                    <div class="dropdown">
+                        <a class="user-info dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <div class="user-avatar">SA</div>
+                            <div class="d-none d-md-block">
+                                <div style="font-size: 0.875rem; font-weight: 500;">Super Admin</div>
+                                <div style="font-size: 0.75rem; opacity: 0.8;">Syamsuddin</div>
+                            </div>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Profil</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Pengaturan</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container-fluid px-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="#"><i class="bi bi-house-door"></i></a></li>
+                <li class="breadcrumb-item active" aria-current="page">Dashboard Overview</li>
+            </ol>
+        </nav>
+
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="mb-1">Dashboard Overview</h2>
+                <p class="text-muted mb-0">Ringkasan Monitoring & Evaluasi Kearsipan Periode 2026</p>
+            </div>
+            <button class="btn btn-primary">
+                <i class="bi bi-download me-2"></i>Export Laporan
+            </button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="row g-4 mb-4">
+            <!-- Total OPD -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between mb-3">
+                            <div class="kpi-icon text-white" style="background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);">
+                                <i class="bi bi-building"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-label">Total OPD</div>
+                        <div class="kpi-value">24</div>
+                        <div class="kpi-trend text-success">
+                            <i class="bi bi-arrow-up"></i> +2 bulan ini
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Evaluasi Aktif -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between mb-3">
+                            <div class="kpi-icon text-white" style="background: linear-gradient(135deg, #F093FB 0%, #F5576C 100%);">
+                                <i class="bi bi-clipboard-check"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-label">Evaluasi Aktif</div>
+                        <div class="kpi-value">18</div>
+                        <div class="kpi-trend text-warning">
+                            <i class="bi bi-dash"></i> 6 menunggu
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tingkat Penyelesaian -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between mb-3">
+                            <div class="kpi-icon text-white" style="background: linear-gradient(135deg, #4FACFE 0%, #00F2FE 100%);">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-label">Tingkat Penyelesaian</div>
+                        <div class="kpi-value">75%</div>
+                        <div class="kpi-trend text-success">
+                            <i class="bi bi-arrow-up"></i> +12% dari target
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total User -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between mb-3">
+                            <div class="kpi-icon text-white" style="background: linear-gradient(135deg, #FA709A 0%, #FEE140 100%);">
+                                <i class="bi bi-people"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-label">Total User Aktif</div>
+                        <div class="kpi-value">156</div>
+                        <div class="kpi-trend text-muted">
+                            <i class="bi bi-person-check"></i> 4 role
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+            <!-- Progres Evaluasi per OPD -->
+            <div class="col-lg-8">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5>Progres Evaluasi per OPD</h5>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary active">Bulanan</button>
+                                <button type="button" class="btn btn-outline-primary">Triwulan</button>
+                                <button type="button" class="btn btn-outline-primary">Tahunan</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="progressChart" height="80"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status per Tahap -->
+            <div class="col-lg-4">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h5>Status per Tahap Evaluasi</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="status-list">
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #059669;"></div>
+                                    <span class="status-label">Evaluasi Mandiri</span>
+                                </div>
+                                <span class="status-count text-success">12</span>
+                            </li>
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #2563EB;"></div>
+                                    <span class="status-label">Penilaian Mandiri</span>
+                                </div>
+                                <span class="status-count text-primary">8</span>
+                            </li>
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #F59E0B;"></div>
+                                    <span class="status-label">Evaluasi Final</span>
+                                </div>
+                                <span class="status-count text-warning">4</span>
+                            </li>
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #8B5CF6;"></div>
+                                    <span class="status-label">Penilaian Final</span>
+                                </div>
+                                <span class="status-count" style="color: #8B5CF6;">2</span>
+                            </li>
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #64748B;"></div>
+                                    <span class="status-label">Selesai</span>
+                                </div>
+                                <span class="status-count text-muted">6</span>
+                            </li>
+                            <li class="status-item">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle" style="width: 12px; height: 12px; background-color: #DC2626;"></div>
+                                    <span class="status-label">Belum Dimulai</span>
+                                </div>
+                                <span class="status-count text-danger">4</span>
+                            </li>
+                        </ul>
+                        <div class="mt-4 pt-3 border-top">
+                            <canvas id="statusPieChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Table -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="card table-card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5>Aktivitas Terkini</h5>
+                            <a href="#" class="text-primary text-decoration-none">Lihat Semua <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>OPD</th>
+                                        <th>Aktivitas</th>
+                                        <th>Tahap</th>
+                                        <th>Status</th>
+                                        <th>PIC</th>
+                                        <th>Waktu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded" style="width: 32px; height: 32px; background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">
+                                                    DP
+                                                </div>
+                                                <span class="fw-semibold">Dinas Pendidikan</span>
+                                            </div>
+                                        </td>
+                                        <td>Menyelesaikan evaluasi mandiri UK</td>
+                                        <td><span class="badge bg-success badge-status">Evaluasi Mandiri</span></td>
+                                        <td><i class="bi bi-check-circle-fill text-success"></i> Selesai</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="https://ui-avatars.com/api/?name=Ahmad+Fauzi&size=32&background=2563EB&color=fff" class="rounded-circle" alt="Ahmad Fauzi">
+                                                <span>Ahmad Fauzi</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted">2 jam lalu</td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded" style="width: 32px; height: 32px; background: linear-gradient(135deg, #F093FB 0%, #F5576C 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">
+                                                    DK
+                                                </div>
+                                                <span class="fw-semibold">Dinas Kesehatan</span>
+                                            </div>
+                                        </td>
+                                        <td>Mendapat catatan dari auditor</td>
+                                        <td><span class="badge bg-primary badge-status">Penilaian Mandiri</span></td>
+                                        <td><i class="bi bi-exclamation-circle-fill text-warning"></i> Perlu Review</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="https://ui-avatars.com/api/?name=Siti+Nurhaliza&size=32&background=F5576C&color=fff" class="rounded-circle" alt="Siti Nurhaliza">
+                                                <span>Siti Nurhaliza</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted">5 jam lalu</td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded" style="width: 32px; height: 32px; background: linear-gradient(135deg, #4FACFE 0%, #00F2FE 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">
+                                                    BP
+                                                </div>
+                                                <span class="fw-semibold">Bappeda</span>
+                                            </div>
+                                        </td>
+                                        <td>Upload bukti dukung dokumen</td>
+                                        <td><span class="badge bg-warning badge-status">Evaluasi Final</span></td>
+                                        <td><i class="bi bi-arrow-clockwise text-primary"></i> Proses</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="https://ui-avatars.com/api/?name=Budi+Santoso&size=32&background=00F2FE&color=000" class="rounded-circle" alt="Budi Santoso">
+                                                <span>Budi Santoso</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted">1 hari lalu</td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded" style="width: 32px; height: 32px; background: linear-gradient(135deg, #FA709A 0%, #FEE140 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">
+                                                    DS
+                                                </div>
+                                                <span class="fw-semibold">Dinas Sosial</span>
+                                            </div>
+                                        </td>
+                                        <td>Memulai evaluasi mandiri</td>
+                                        <td><span class="badge bg-success badge-status">Evaluasi Mandiri</span></td>
+                                        <td><i class="bi bi-arrow-clockwise text-primary"></i> Proses</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="https://ui-avatars.com/api/?name=Rina+Dewi&size=32&background=FEE140&color=000" class="rounded-circle" alt="Rina Dewi">
+                                                <span>Rina Dewi</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted">2 hari lalu</td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded" style="width: 32px; height: 32px; background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">
+                                                    PU
+                                                </div>
+                                                <span class="fw-semibold">Dinas PUPR</span>
+                                            </div>
+                                        </td>
+                                        <td>Cetak RHAS Sementara</td>
+                                        <td><span class="badge" style="background-color: #8B5CF6;">Penilaian Final</span></td>
+                                        <td><i class="bi bi-check-circle-fill text-success"></i> Selesai</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="https://ui-avatars.com/api/?name=Hendra+Wijaya&size=32&background=8B5CF6&color=fff" class="rounded-circle" alt="Hendra Wijaya">
+                                                <span>Hendra Wijaya</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted">3 hari lalu</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-muted py-4 mb-4">
+            <small>&copy; 2026 SIMFONI - Sistem Informasi Monitoring dan Evaluasi Kearsipan Daerah</small><br>
+            <small>Dinas Perpustakaan dan Kearsipan Kabupaten Hulu Sungai Selatan</small>
+        </div>
+    </main>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Chart.js Initialization -->
+    <script>
+        // Progres Chart (Bar Chart)
+        const progressCtx = document.getElementById('progressChart').getContext('2d');
+        const progressChart = new Chart(progressCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'],
+                datasets: [{
+                    label: 'OPD Selesai',
+                    data: [2, 4, 6, 8, 10, 14, 18, 20, 22, 22, 24, 24],
+                    backgroundColor: 'rgba(37, 99, 235, 0.8)',
+                    borderColor: '#2563EB',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }, {
+                    label: 'OPD Proses',
+                    data: [22, 20, 18, 16, 14, 10, 6, 4, 2, 2, 0, 0],
+                    backgroundColor: 'rgba(59, 130, 246, 0.4)',
+                    borderColor: '#3B82F6',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: {
+                                family: 'Fira Sans',
+                                size: 12
+                            },
+                            usePointStyle: true,
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleFont: {
+                            family: 'Fira Sans',
+                            size: 13
+                        },
+                        bodyFont: {
+                            family: 'Fira Sans',
+                            size: 12
+                        },
+                        padding: 12,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 30,
+                        ticks: {
+                            font: {
+                                family: 'Fira Sans',
+                                size: 11
+                            }
+                        },
+                        grid: {
+                            color: '#E4ECFC'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                family: 'Fira Sans',
+                                size: 11
+                            }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Status Pie Chart
+        const statusPieCtx = document.getElementById('statusPieChart').getContext('2d');
+        const statusPieChart = new Chart(statusPieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Evaluasi Mandiri', 'Penilaian Mandiri', 'Evaluasi Final', 'Penilaian Final', 'Selesai', 'Belum Dimulai'],
+                datasets: [{
+                    data: [12, 8, 4, 2, 6, 4],
+                    backgroundColor: [
+                        '#059669',
+                        '#2563EB',
+                        '#F59E0B',
+                        '#8B5CF6',
+                        '#64748B',
+                        '#DC2626'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleFont: {
+                            family: 'Fira Sans',
+                            size: 13
+                        },
+                        bodyFont: {
+                            family: 'Fira Sans',
+                            size: 12
+                        },
+                        padding: 12,
+                        cornerRadius: 6,
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value} OPD (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+    </script>
+</body>
+</html>

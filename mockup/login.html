@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SIMFONI</title>
+
+    <!-- Bootstrap 5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Google Fonts: Fira Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Modern Government Colors */
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --secondary: #3B82F6;
+            --accent: #059669;
+
+            --bg-main: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-muted: #F1F5FD;
+
+            --text-primary: #0F172A;
+            --text-muted: #64748B;
+
+            --border: #E4ECFC;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fira Sans', sans-serif;
+            background: linear-gradient(135deg, #667EEA 0%, #764BA2 50%, #2563EB 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+            color: white;
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+
+        .login-header .logo {
+            width: 64px;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-header .logo i {
+            font-size: 2rem;
+        }
+
+        .login-header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .login-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .login-body {
+            padding: 2rem;
+        }
+
+        .form-floating label {
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-control:not(:placeholder-shown) ~ label {
+            color: var(--primary);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            border-radius: 8px;
+            padding: 0.875rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .divider span {
+            padding: 0 1rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .info-box {
+            background: var(--bg-muted);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .info-box .info-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .info-box ul {
+            margin: 0;
+            padding-left: 1.25rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .info-box ul li {
+            margin-bottom: 0.25rem;
+        }
+
+        .login-footer {
+            text-align: center;
+            padding: 1.5rem 2rem 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .login-footer p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .login-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .login-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+            z-index: 10;
+        }
+
+        .password-toggle:hover {
+            color: var(--primary);
+        }
+
+        @media (max-width: 576px) {
+            .login-header {
+                padding: 2rem 1.5rem;
+            }
+
+            .login-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .login-body {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Alert custom */
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+
+        .alert-info {
+            background-color: #EFF6FF;
+            color: #1E40AF;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <!-- Header -->
+            <div class="login-header">
+                <div class="logo">
+                    <i class="bi bi-archive"></i>
+                </div>
+                <h1>SIMFONI</h1>
+                <p>Sistem Informasi Monitoring dan Evaluasi<br>Kearsipan Daerah</p>
+            </div>
+
+            <!-- Body -->
+            <div class="login-body">
+                <!-- Alert Info (Demo Mode) -->
+                <div class="alert alert-info d-flex align-items-center" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <div>
+                        <strong>Mode Demo</strong> - Gunakan kredensial di bawah untuk login
+                    </div>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" class="mt-4">
+                    <!-- Email/Username -->
+                    <div class="form-floating mb-3">
+                        <input type="email" class="form-control" id="email" placeholder="nama@email.com" required>
+                        <label for="email"><i class="bi bi-person-circle me-2"></i>Email atau Username</label>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="form-floating mb-3 position-relative">
+                        <input type="password" class="form-control" id="password" placeholder="Password" required>
+                        <label for="password"><i class="bi bi-lock-fill me-2"></i>Password</label>
+                        <button type="button" class="password-toggle" onclick="togglePassword()">
+                            <i class="bi bi-eye" id="toggleIcon"></i>
+                        </button>
+                    </div>
+
+                    <!-- Remember Me & Forgot Password -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="rememberMe">
+                            <label class="form-check-label" for="rememberMe" style="font-size: 0.9rem;">
+                                Ingat saya
+                            </label>
+                        </div>
+                        <a href="#" class="text-primary text-decoration-none" style="font-size: 0.9rem;">
+                            Lupa password?
+                        </a>
+                    </div>
+
+                    <!-- Login Button -->
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Masuk
+                    </button>
+                </form>
+
+                <!-- Demo Credentials -->
+                <div class="info-box">
+                    <div class="info-title">
+                        <i class="bi bi-key-fill me-1"></i>Kredensial Demo
+                    </div>
+                    <ul>
+                        <li><strong>Super Admin:</strong> admin@simfoni.id / admin123</li>
+                        <li><strong>Auditor:</strong> auditor@simfoni.id / auditor123</li>
+                        <li><strong>Operator OPD:</strong> opd@simfoni.id / opd123</li>
+                        <li><strong>Viewer:</strong> viewer@simfoni.id / viewer123</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="login-footer">
+                <p>
+                    &copy; 2026 Dinas Perpustakaan dan Kearsipan<br>
+                    Kabupaten Hulu Sungai Selatan
+                </p>
+                <p class="mt-2">
+                    <a href="#"><i class="bi bi-question-circle me-1"></i>Bantuan</a> ·
+                    <a href="#"><i class="bi bi-shield-check me-1"></i>Kebijakan Privasi</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Version Info -->
+        <div class="text-center mt-3">
+            <small class="text-white" style="opacity: 0.8;">
+                <i class="bi bi-code-square"></i> Version 1.0.0 | Mockup UI
+            </small>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Password Toggle
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('toggleIcon');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('bi-eye');
+                toggleIcon.classList.add('bi-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('bi-eye-slash');
+                toggleIcon.classList.add('bi-eye');
+            }
+        }
+
+        // Form Submit Handler (Demo)
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            // Simple demo validation
+            const validCredentials = {
+                'admin@simfoni.id': 'admin123',
+                'auditor@simfoni.id': 'auditor123',
+                'opd@simfoni.id': 'opd123',
+                'viewer@simfoni.id': 'viewer123'
+            };
+
+            if (validCredentials[email] === password) {
+                // Show success message
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-success';
+                alert.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><strong>Login berhasil!</strong> Mengalihkan ke dashboard...';
+
+                const loginBody = document.querySelector('.login-body');
+                loginBody.insertBefore(alert, loginBody.firstChild);
+
+                // Redirect to dashboard after 1.5 seconds
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1500);
+            } else {
+                // Show error message
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-danger';
+                alert.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Login gagal!</strong> Email atau password salah.';
+
+                const loginBody = document.querySelector('.login-body');
+                loginBody.insertBefore(alert, loginBody.firstChild);
+
+                // Remove alert after 3 seconds
+                setTimeout(() => {
+                    alert.remove();
+                }, 3000);
+            }
+        });
+
+        // Auto-fill demo credentials on click
+        document.querySelectorAll('.info-box ul li').forEach(item => {
+            item.style.cursor = 'pointer';
+            item.addEventListener('click', function() {
+                const text = this.textContent;
+                const match = text.match(/(\S+@\S+)\s+\/\s+(\S+)/);
+
+                if (match) {
+                    document.getElementById('email').value = match[1];
+                    document.getElementById('password').value = match[2];
+
+                    // Show feedback
+                    this.style.backgroundColor = '#EFF6FF';
+                    setTimeout(() => {
+                        this.style.backgroundColor = '';
+                    }, 300);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
