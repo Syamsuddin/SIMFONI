@@ -1,39 +1,49 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
-        @csrf
+@extends('layouts.guest')
 
-        <!-- Password Reset Token -->
-        <input type="hidden" name="token" value="{{ $request->route('token') }}">
+@section('title', 'Reset Password')
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+@section('content')
+<div class="login-card">
+    <div class="login-header">
+        <div class="logo"><i class="bi bi-shield-lock"></i></div>
+        <h1>Reset Password</h1>
+        <p>Buat password baru untuk akun Anda</p>
+    </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+    <div class="p-4">
+        @if($errors->any())
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>{{ $errors->first() }}</div>
+            </div>
+        @endif
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+        <form method="POST" action="{{ route('password.store') }}" class="mt-3">
+            @csrf
+            <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
+            <div class="form-floating mb-3">
+                <input type="email" class="form-control" id="email" name="email"
+                       value="{{ old('email', $request->email) }}" placeholder="Email" required>
+                <label for="email"><i class="bi bi-envelope me-2"></i>Email</label>
+            </div>
 
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
+            <div class="form-floating mb-3">
+                <input type="password" class="form-control" id="password" name="password"
+                       placeholder="Password" required>
+                <label for="password"><i class="bi bi-lock me-2"></i>Password Baru</label>
+            </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+            <div class="form-floating mb-3">
+                <input type="password" class="form-control" id="password_confirmation"
+                       name="password_confirmation" placeholder="Konfirmasi" required>
+                <label for="password_confirmation"><i class="bi bi-lock-fill me-2"></i>Konfirmasi Password</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" style="padding: 0.875rem;">
+                <i class="bi bi-check-circle me-2"></i>Reset Password
+            </button>
+        </form>
+    </div>
+</div>
+@endsection
