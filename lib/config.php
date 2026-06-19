@@ -38,15 +38,15 @@ if ($useDevConfig) {
     }
 
     // Base URL Configuration (existing MAMP setup)
-    define('BASE_URL', 'http://localhost:8888/simfoni');
+    define('BASE_URL', 'http://localhost:8080');
     define('ENVIRONMENT', 'mamp');
 
     // Database Configuration (existing MAMP setup)
     $host   = "127.0.0.1";
-    $port   = 8889;
+    $port   = 3306;
     $user   = "root";
-    $pass   = "root";
-    $db_name= "simfoni";
+    $pass   = "Admin@123";
+    $db_name= "simfoni_db";
 
     $db = null;
     $conn = null;

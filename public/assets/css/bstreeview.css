@@ -1,0 +1,161 @@
+/*!
+ * BSTreeview - Bootstrap 5 Tree View CSS
+ * Simple tree view styling for Bootstrap 5
+ */
+
+.treeview {
+    margin: 0;
+    padding: 0;
+}
+
+.treeview .list-group {
+    margin-bottom: 0;
+}
+
+.treeview .list-group-item {
+    border: none;
+    border-radius: 0;
+    padding: 8px 12px;
+    margin-bottom: 2px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.treeview .list-group-item:hover {
+    background-color: #f8f9fa;
+    transform: translateX(3px);
+}
+
+.treeview .list-group-item.node-selected {
+    background-color: #007bff;
+    color: white;
+}
+
+.treeview .list-group-item.node-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.treeview .expand-icon {
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.treeview .expand-icon:hover {
+    transform: scale(1.2);
+}
+
+.treeview .node-icon {
+    margin-right: 8px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.treeview .node-link {
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+}
+
+.treeview .node-link:hover {
+    text-decoration: none;
+    color: inherit;
+}
+
+.treeview .node-link:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* Indentation for nested nodes */
+.treeview .list-group-item[data-level="0"] {
+    margin-left: 0;
+}
+
+.treeview .list-group-item[data-level="1"] {
+    margin-left: 20px;
+}
+
+.treeview .list-group-item[data-level="2"] {
+    margin-left: 40px;
+}
+
+.treeview .list-group-item[data-level="3"] {
+    margin-left: 60px;
+}
+
+.treeview .list-group-item[data-level="4"] {
+    margin-left: 80px;
+}
+
+.treeview .list-group-item[data-level="5"] {
+    margin-left: 100px;
+}
+
+/* Animation for expand/collapse */
+.treeview .expand-icon.bi-chevron-right {
+    transform: rotate(0deg);
+    transition: transform 0.2s ease;
+}
+
+.treeview .expand-icon.bi-chevron-down {
+    transform: rotate(90deg);
+    transition: transform 0.2s ease;
+}
+
+/* Bootstrap icons adjustments */
+.treeview .bi {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.treeview .expand-icon.bi {
+    font-size: 12px;
+}
+
+/* Node type specific styling */
+.treeview .node-parent {
+    font-weight: 600;
+}
+
+.treeview .node-expanded .expand-icon {
+    color: #007bff;
+}
+
+.treeview .node-collapsed .expand-icon {
+    color: #6c757d;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .treeview .list-group-item {
+        padding: 10px 8px;
+        font-size: 14px;
+    }
+    
+    .treeview .list-group-item[data-level="1"] {
+        margin-left: 15px;
+    }
+    
+    .treeview .list-group-item[data-level="2"] {
+        margin-left: 30px;
+    }
+    
+    .treeview .list-group-item[data-level="3"] {
+        margin-left: 45px;
+    }
+}

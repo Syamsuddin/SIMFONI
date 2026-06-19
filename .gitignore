@@ -1,0 +1,25 @@
+# Environment
+/.env
+
+# Dependencies
+/vendor/
+
+# Runtime storage (keep the directories, ignore their contents)
+storage/logs/*
+storage/cache/*
+storage/uploads/*
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
+!storage/uploads/.gitkeep
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.code-workspace
+
+# Stray DB dumps / exports (the canonical schema lives in SCHEMA.sql & SEED.sql)
+/simfoni*.sql
+
+# PHPUnit
+/.phpunit.result.cache

@@ -1,0 +1,146 @@
+/**
+ * SIMFONI - layout.css
+ *
+ * Struktur shell aplikasi: body + background, .wrapper kartu utama,
+ * banner header, navbar (navbar-dark #012238), dropdown menu, area main,
+ * dan footer. Diekstrak dari inc/css/simfoni.css + <style> inline header.php.
+ *
+ * Path gambar direlatifkan: public/assets/css -> ../img
+ */
+
+/* Atur dasar layout agar halaman bisa di-scroll */
+html, body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Roboto', sans-serif;
+  background-color: #e0f7fa;
+  background-image: linear-gradient(rgba(224, 242, 255, 0.3), rgba(224, 242, 255, 0.3)), url("../img/bg-simfoni.jpg");
+  background-repeat: repeat;
+  background-size: auto;
+  background-position: top left;
+}
+
+/* Wrapper fleksibel yang mengikuti tinggi konten */
+.wrapper {
+  margin: 40px auto 0;
+  max-width: 1600px;
+  width: 100%;
+  border-radius: 15px;
+  border: 2px solid rgba(30, 58, 138, 0.2);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  overflow: hidden;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.2),
+    0 8px 16px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column; /* Mengatur arah flex menjadi kolom */
+}
+
+/* Header Image */
+.header-image {
+  max-height: 150px;
+  object-fit: cover;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
+}
+
+/* Navbar */
+.navbar {
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+}
+
+.navbar .nav-link {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  font-size: 0.95rem;
+  color: #fff !important;
+}
+
+.navbar-dark {
+  background-color: #012238;
+}
+
+.dropdown-menu {
+  background-color: #e0f2ff;
+}
+
+/* Hanya submenu dropdown, warna teks biru navy */
+.dropdown-menu .dropdown-item {
+  color: #1e3a8a !important; /* navy */
+}
+
+.dropdown-menu .dropdown-item:hover,
+.dropdown-menu .dropdown-item:focus {
+  background-color: #cce7ff !important;
+  color: #0a2857 !important; /* lebih gelap waktu hover (opsional) */
+}
+
+/* Main Content Area */
+main {
+  flex: 1; /* Memastikan main mengambil ruang yang tersedia */
+  position: relative;
+  z-index: 2;
+}
+
+main > * {
+  margin: 0; /* Menghapus margin pada semua elemen langsung di dalam main */
+}
+
+/* Footer Background Container */
+.footer-banner-container {
+  position: relative;
+  width: 100%;
+  height: 85px; /* Tinggi tetap untuk latar belakang footer */
+  z-index: 0;
+}
+
+.footer-banner-container::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 85px;
+  background: url("../img/bg-footer.jpg") no-repeat center bottom;
+  background-size: contain;
+  z-index: 0;
+  opacity: 0.6;
+}
+
+/* Footer */
+footer {
+  flex-shrink: 0; /* Mencegah footer menyusut */
+  position: relative;
+  z-index: 1;
+  margin: 0; /* Menghapus margin untuk memastikan tidak ada jarak */
+  padding: 0.5rem 0; /* Menambahkan padding untuk footer */
+}
+
+/* Remove spacing between marquee and footer (dari footer.php inline) */
+footer {
+  margin-top: 0 !important;
+}
+
+/* Small form controls / select (dari simfoni.css) */
+.form-control-sm,
+select.form-control-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  border-radius: 0.2rem;
+  height: calc(1.5em + 0.5rem + 2px);
+}
+
+/* Make specific selects smaller */
+#tahunSelect {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  border-radius: 0.2rem;
+  height: calc(1.5em + 0.5rem + 2px);
+}

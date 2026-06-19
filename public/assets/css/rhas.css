@@ -1,0 +1,211 @@
+/**
+ * SIMFONI - rhas.css
+ *
+ * Layout RHAS (Risalah Hasil Audit Kearsipan Internal Sementara): container,
+ * header, statistik-box (UK=biru / UP=hijau), aspek-header, sub-aspek-header,
+ * instrumen-row, badge level 0-5, status warna, form focus UK/UP, dan print style.
+ *
+ * Diekstrak dari blok RHAS di inc/css/simfoni.css.
+ */
+
+/* ===========================
+   RHAS (Risalah Hasil Audit Kearsipan Internal Sementara) Styling
+   =========================== */
+
+/* RHAS Container */
+.rhas-container {
+  background: white;
+  padding: 30px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.rhas-header {
+  text-align: center;
+  margin-bottom: 30px;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 20px;
+}
+
+.rhas-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1f2937;
+  margin-bottom: 5px;
+}
+
+.rhas-subtitle {
+  color: #6b7280;
+  margin: 2px 0;
+}
+
+/* RHAS Statistik Box - UK (Biru) */
+.statistik-box.uk {
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+/* RHAS Statistik Box - UP (Hijau) */
+.statistik-box.up {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+/* Default statistik box (fallback) */
+.statistik-box {
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.aspek-section {
+  margin-bottom: 35px;
+}
+
+/* RHAS Aspek Header - UK (Biru) */
+.aspek-header.uk {
+  background: #f8fafc;
+  border-left: 4px solid #3b82f6;
+  padding: 15px 20px;
+  margin-bottom: 15px;
+  font-weight: 600;
+  color: #1e40af;
+}
+
+/* RHAS Aspek Header - UP (Hijau) */
+.aspek-header.up {
+  background: #f0fdf4;
+  border-left: 4px solid #16a34a;
+  padding: 15px 20px;
+  margin-bottom: 15px;
+  font-weight: 600;
+  color: #15803d;
+}
+
+/* Default aspek header (fallback) */
+.aspek-header {
+  background: #f8fafc;
+  border-left: 4px solid #3b82f6;
+  padding: 15px 20px;
+  margin-bottom: 15px;
+  font-weight: 600;
+  color: #1e40af;
+}
+
+/* RHAS Sub Aspek Header - UK */
+.sub-aspek-header.uk {
+  background: #f1f5f9;
+  padding: 12px 18px;
+  margin: 15px 0 10px 0;
+  font-weight: 500;
+  color: #475569;
+  border-radius: 6px;
+}
+
+/* RHAS Sub Aspek Header - UP */
+.sub-aspek-header.up {
+  background: #f7fee7;
+  padding: 12px 18px;
+  margin: 15px 0 10px 0;
+  font-weight: 500;
+  color: #365314;
+  border-radius: 6px;
+}
+
+/* Default sub aspek header (fallback) */
+.sub-aspek-header {
+  background: #f1f5f9;
+  padding: 12px 18px;
+  margin: 15px 0 10px 0;
+  font-weight: 500;
+  color: #475569;
+  border-radius: 6px;
+}
+
+.instrumen-row {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.instrumen-header {
+  background: #fafbfc;
+  padding: 12px 15px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.instrumen-content {
+  padding: 15px;
+}
+
+/* RHAS Level Badges */
+.level-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.level-0 { background: #fee2e2; color: #dc2626; }
+.level-1 { background: #fef3c7; color: #d97706; }
+.level-2 { background: #dbeafe; color: #2563eb; }
+.level-3 { background: #dcfce7; color: #16a34a; }
+.level-4 { background: #e0e7ff; color: #7c3aed; }
+.level-5 { background: #f3e8ff; color: #9333ea; }
+
+/* RHAS Status Colors */
+.status-draft { color: #d97706; }
+.status-submitted { color: #2563eb; }
+.status-reviewed { color: #16a34a; }
+
+/* RHAS Form Focus - UK */
+.form-control.uk:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* RHAS Form Focus - UP */
+.form-control.up:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+/* Default form focus untuk RHAS */
+.rhas-container .form-control:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* RHAS Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .rhas-container {
+    box-shadow: none;
+    padding: 20px;
+  }
+  .rhas-header {
+    border-bottom: 2px solid #000;
+  }
+  .statistik-box {
+    background: #f8f9fa !important;
+    color: #000 !important;
+    border: 1px solid #000;
+  }
+  .level-badge {
+    border: 1px solid #000;
+  }
+}
